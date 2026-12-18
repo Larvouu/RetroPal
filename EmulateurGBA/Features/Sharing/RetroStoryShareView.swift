@@ -197,8 +197,8 @@ struct RetroStoryShareView: View {
     /// 12pt side padding) plus the button area, as a fraction of the screen.
     /// Portrait only; landscape uses `.large`.
     private var detentFraction: CGFloat {
-        let w = UIScreen.main.bounds.width
-        let h = UIScreen.main.bounds.height
+        let w = AppScreen.bounds.width
+        let h = AppScreen.bounds.height
         let estimated = (w - 24) + 230   // tilted card + buttons
         return min(0.96, estimated / h)
     }

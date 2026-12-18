@@ -1,0 +1,130 @@
+A stand-in Home Menu for a jump when none is installed
+
+A game that opens something the console's own Home Menu shows (Super Mario
+Maker's manual button, the green book on its main menu) jumps to the Home
+Menu: PrepareToJumpToHomeMenu, then IsRegistered(HomeMenu) until the menu has
+started, then JumpToHomeMenu, then it sleeps until the Home Menu wakes it. The
+Home Menu is the console's system software, not installed here
+(EnsureHomeMenuLoaded: "The Home Menu failed to launch"), so the game asked
+IsRegistered(HomeMenu) on every frame for good: no input taken, while the
+emulation ran on (on the phone and in Tools/3ds-bench, 2026-12-05). Refusing
+the jump instead (an error from PrepareToJumpToHomeMenu) was tried: the game
+then called PrepareToJumpToHomeMenu on every frame, the same freeze.
+
+When the Home Menu cannot be started, APT now stands in for it for that one
+jump: the Home Menu reads as registered until the jump, and JumpToHomeMenu
+wakes the game at once with WakeupByPause from the Home Menu, no object and no
+buffer, as LeaveHomeMenu does after a HOME press left at once. Nothing changes
+when the Home Menu runs, or for a jump from anything but the application.
+EnsureHomeMenuLoaded now says whether the menu runs or was started.
+
+The flag is not saved in a state (the state format is unchanged): a state
+taken in the few frames of a jump loads as before this patch.
+
+Tools/3ds-bench, Super Mario Maker (Europe, Rev 2), from its main menu: manual
+button then the profile button. Before, the profile never opened; after, the
+game is woken in the same frame (2 IsRegistered calls, then JumpToHomeMenu)
+and the profile opens.
+
+--- a/src/core/hle/service/apt/applet_manager.cpp
++++ b/src/core/hle/service/apt/applet_manager.cpp
+@@ -500,6 +500,9 @@ u32 AppletManager::CountRegisteredApplet() {
+ }
+ 
+ bool AppletManager::IsRegistered(AppletId app_id) {
++    if (home_menu_stand_in && app_id == AppletId::HomeMenu) {
++        return true; // the stand-in Home Menu of a jump, see PrepareToJumpToHomeMenu
++    }
+     auto slot = GetAppletSlotFromId(app_id);
+     return slot != AppletSlot::Error && GetAppletSlot(slot)->registered;
+ }
+@@ -985,8 +988,16 @@ Result AppletManager::PrepareToJumpToHomeMenu() {
+ 
+     capture_info.reset();
+ 
+-    if (last_jump_to_home_slot == AppletSlot::Application) {
+-        EnsureHomeMenuLoaded();
++    home_menu_stand_in = false;
++    if (last_jump_to_home_slot == AppletSlot::Application && !EnsureHomeMenuLoaded()) {
++        // The console's own Home Menu is not installed, so it never starts. A
++        // game that jumps to it (Super Mario Maker's manual button) then
++        // waits for it to register, asking IsRegistered(HomeMenu) every
++        // frame for good; refusing the jump only made it ask again every
++        // frame. APT stands in for the Home Menu for this one jump: it reads
++        // as registered, and JumpToHomeMenu wakes the game at once, as after
++        // a HOME press left at once (LeaveHomeMenu).
++        home_menu_stand_in = true;
+     }
+ 
+     return ResultSuccess;
+@@ -1003,6 +1014,17 @@ Result AppletManager::JumpToHomeMenu(std::shared_ptr<Kernel::Object> object,
+ 
+             switch (slot_data->attributes.applet_pos) {
+             case AppletPos::Application:
++                if (home_menu_stand_in) {
++                    home_menu_stand_in = false;
++                    LOG_WARNING(Service_APT, "No Home Menu to jump to; the game is woken at once");
++                    active_slot = AppletSlot::Application;
++                    SendParameter({
++                        .sender_id = AppletId::HomeMenu,
++                        .destination_id = AppletId::Application,
++                        .signal = SignalType::WakeupByPause,
++                    });
++                    break;
++                }
+                 active_slot = AppletSlot::HomeMenu;
+ 
+                 param.destination_id = AppletId::HomeMenu;
+@@ -1606,7 +1628,7 @@ void AppletManager::SendApplicationParameterAfterRegistration(const MessageParam
+     delayed_parameter = parameter;
+ }
+ 
+-void AppletManager::EnsureHomeMenuLoaded() {
++bool AppletManager::EnsureHomeMenuLoaded() {
+     // TODO(Subv): The real APT service sends signal 12 (WakeupByCancel) to the currently running
+     // System applet, waits for it to finish, and then launches the Home Menu.
+     ASSERT_MSG(!GetAppletSlot(AppletSlot::SystemApplet)->registered,
+@@ -1614,7 +1636,7 @@ void AppletManager::EnsureHomeMenuLoaded() {
+ 
+     if (GetAppletSlot(AppletSlot::HomeMenu)->registered) {
+         // The Home Menu is already running.
+-        return;
++        return true;
+     }
+ 
+     auto cfg = Service::CFG::GetModule(system);
+@@ -1623,7 +1645,9 @@ void AppletManager::EnsureHomeMenuLoaded() {
+     if (!process) {
+         LOG_WARNING(Service_APT,
+                     "The Home Menu failed to launch, application jumping will not work.");
++        return false;
+     }
++    return true;
+ }
+ 
+ static u32 GetDisplayBufferModePixelSize(DisplayBufferMode mode) {
+--- a/src/core/hle/service/apt/applet_manager.h
++++ b/src/core/hle/service/apt/applet_manager.h
+@@ -515,6 +515,11 @@ private:
+     AppletId last_prepared_library_applet = AppletId::None;
+     AppletSlot last_system_launcher_slot = AppletSlot::Error;
+     AppletSlot last_jump_to_home_slot = AppletSlot::Error;
++    /// A jump to the Home Menu is under way while the console's own Home Menu
++    /// is not installed: APT stands in for it for that one jump (see
++    /// PrepareToJumpToHomeMenu). Not saved in a state: a state taken in those
++    /// few frames loads as before.
++    bool home_menu_stand_in = false;
+     bool ordered_to_close_sys_applet = false;
+     bool ordered_to_close_application = false;
+     bool application_cancelled = false;
+@@ -556,7 +561,9 @@ private:
+ 
+     void SendNotificationToAll(Notification notification);
+ 
+-    void EnsureHomeMenuLoaded();
++    /// Whether the Home Menu runs or was just started (false when the console's
++    /// own Home Menu is not installed).
++    bool EnsureHomeMenuLoaded();
+ 
+     void CaptureFrameBuffers();
+     void TransferCapturedFramebuffers();

@@ -1499,12 +1499,25 @@ enum EmulatorLayoutGeometry {
     /// container's coordinate space: the screen band sits directly above the
     /// container, so its `y` runs from `-bandHeight` to `0`. `touch` is the right
     /// screen (the interactive one). Used to assert controls never cover a screen.
+    ///
+    /// Each screen is 4:3, fitted as `EmulatorMetalView.ndsScreenVertices` draws
+    /// it: half the width, unless that is taller than the band, then the band's
+    /// height; the pair touches at the middle and is centred in the band. The
+    /// band was split in two halves of its full height before (2026-12-10, his
+    /// call): right on a phone, where the pair is height-bound and fills the
+    /// band, but on an iPad on its side the band is taller than half the width
+    /// allows, and the halves were 1.11 to 1.27 wide for 1.33 drawn.
     static func ndsLandscapeScreenRects(controlsContainer c: CGSize) -> (left: CGRect, touch: CGRect) {
         let band = ndsLandscapeBandHeight(controlsContainer: c)
-        let gutter = ndsLandscapeScreenGutter(controlsContainer: c)
-        let screenW = Swift.max(0, c.width - 2 * gutter) / 2
-        let left = CGRect(x: gutter, y: -band, width: screenW, height: band)
-        let touch = CGRect(x: gutter + screenW, y: -band, width: screenW, height: band)
+        var screenW = c.width / 2
+        var screenH = screenW / ndsScreenAspect
+        if screenH > band {
+            screenH = band
+            screenW = screenH * ndsScreenAspect
+        }
+        let y = -band + (band - screenH) / 2
+        let left = CGRect(x: c.width / 2 - screenW, y: y, width: screenW, height: screenH)
+        let touch = CGRect(x: c.width / 2, y: y, width: screenW, height: screenH)
         return (left, touch)
     }
 

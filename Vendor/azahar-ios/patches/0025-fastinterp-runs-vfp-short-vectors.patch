@@ -1,0 +1,382 @@
+FastInterp runs VFP short vectors (FPSCR.LEN)
+
+The 3DS's VFP11 (VFPv2) has short-vector mode: with FPSCR.LEN = n - 1, a
+data-processing instruction (VADD, VSUB, VMUL, VDIV, VMLA, VMLS, VNMLA, VNMLS,
+VNMUL, VMOV, VABS, VNEG, VSQRT, single and double) runs n times on successive
+registers (ARM DDI 0100I, C5.1.3). FastInterp ignored LEN and ran each one once.
+DynCom runs the vector (vfp_single_cpdo / vfp_double_cpdo).
+
+Yo-kai Watch Sangokushi (Japan) sets LEN = 3 (FPSCR 0x00020000, read at its
+blocks 0x0017DF68 and 0x0017E0C0) around its matrix routines; with one lane
+of three computed, its 3D models were not drawn: the choose-your-hero screen
+after the name entry showed the background without the three Yo-kai.
+
+Each of these handlers now tests FPSCR.LEN and, when it is set, hands the
+instruction to ExecVfpVector (out of line, so a LEN = 0 handler only gains one
+predicted branch): a destination in the first bank (s0-s7, d0-d3) stays scalar;
+otherwise Sd, Sn and Sm (Sm only outside the first bank, where it is a scalar
+operand) move on by the stride (2 when FPSCR.STRIDE is 0b11, else 1) inside
+their bank of 8 singles or 4 doubles. Each element is the scalar handler's own
+expression. Compares, conversions and immediate moves stay scalar, as the
+architecture says.
+
+Tools/3ds-bench: Yo-kai Watch Sangokushi, the choose-your-hero screen now shows
+the three Yo-kai as DynCom does. Majora's Mask 3D and Super Mario Maker run as
+before (screens at 600, 1200 and 1800 frames; no unmapped access); MM3D bench,
+emulation thread CPU per frame, two runs each: 2.03 and 2.01 ms before, 2.04
+and 2.06 ms after.
+
+--- a/src/core/arm/fastinterp/fastinterp.cpp
++++ b/src/core/arm/fastinterp/fastinterp.cpp
+@@ -1004,6 +1004,81 @@ u32 ARM_FastInterp::ReadMemory32(u32 addr) {
+     return memory_.Read32(addr);
+ }
+ 
++// VFPv2 short vectors (ARM DDI 0100I, C5.1.3), the model DynCom's vfp_single_cpdo /
++// vfp_double_cpdo follow: with FPSCR.LEN = n - 1 a data-processing instruction is
++// run n times. A destination in the first bank (s0-s7, d0-d3) keeps it scalar. Each
++// step moves Sd, Sn (and Sm, unless Sm is in the first bank, where it stays: a scalar
++// operand) on by the stride inside their bank of 8 singles or 4 doubles. The stride is
++// 2 when FPSCR.STRIDE is 0b11, else 1. Every element is computed with the same
++// expression as the scalar handler.
++void ARM_FastInterp::ExecVfpVector(const DecodedInst& inst) {
++    const u32 len = ((state_.fpscr >> 16) & 7) + 1;
++    const u32 stride = ((state_.fpscr >> 20) & 3) == 3 ? 2 : 1;
++    const bool dbl = inst.opcode == Opcode::VaddD || inst.opcode == Opcode::VsubD ||
++                     inst.opcode == Opcode::VmulD || inst.opcode == Opcode::VdivD ||
++                     inst.opcode == Opcode::VmlaD || inst.opcode == Opcode::VmlsD ||
++                     inst.opcode == Opcode::VnmlaD || inst.opcode == Opcode::VnmlsD ||
++                     inst.opcode == Opcode::VnmulD || inst.opcode == Opcode::VabsD ||
++                     inst.opcode == Opcode::VnegD || inst.opcode == Opcode::VsqrtD ||
++                     inst.opcode == Opcode::VmovD;
++    const u32 bank_size = dbl ? 4 : 8;
++    const auto bank = [&](u32 r) { return r & ~(bank_size - 1); };
++    const auto next = [&](u32 r) { return bank(r) + ((r + stride) & (bank_size - 1)); };
++
++    u32 d = inst.vfp.sd, n = inst.vfp.sn, m = inst.vfp.sm;
++    const u32 count = bank(d) == 0 ? 1 : len;
++    const bool m_scalar = bank(m) == 0;
++
++    const auto rs = [&](u32 r) { return std::bit_cast<float>(state_.vfp_regs[r]); };
++    const auto ws = [&](u32 r, float v) { state_.vfp_regs[r] = std::bit_cast<u32>(v); };
++    const auto rd = [&](u32 r) {
++        double v;
++        std::memcpy(&v, &state_.vfp_regs[r * 2], sizeof(v));
++        return v;
++    };
++    const auto wd = [&](u32 r, double v) { std::memcpy(&state_.vfp_regs[r * 2], &v, sizeof(v)); };
++
++    for (u32 i = 0; i < count; i++) {
++        switch (inst.opcode) {
++        case Opcode::VaddS: ws(d, rs(n) + rs(m)); break;
++        case Opcode::VsubS: ws(d, rs(n) - rs(m)); break;
++        case Opcode::VmulS: ws(d, rs(n) * rs(m)); break;
++        case Opcode::VdivS: ws(d, rs(n) / rs(m)); break;
++        case Opcode::VmlaS: ws(d, rs(d) + rs(n) * rs(m)); break;
++        case Opcode::VmlsS: ws(d, rs(d) - rs(n) * rs(m)); break;
++        case Opcode::VnmlaS: ws(d, -rs(d) - rs(n) * rs(m)); break;
++        case Opcode::VnmlsS: ws(d, -rs(d) + rs(n) * rs(m)); break;
++        case Opcode::VnmulS: ws(d, -(rs(n) * rs(m))); break;
++        case Opcode::VabsS: ws(d, std::fabs(rs(m))); break;
++        case Opcode::VnegS: ws(d, -rs(m)); break;
++        case Opcode::VsqrtS: ws(d, std::sqrt(rs(m))); break;
++        case Opcode::VmovS: state_.vfp_regs[d] = state_.vfp_regs[m]; break;
++        case Opcode::VaddD: wd(d, rd(n) + rd(m)); break;
++        case Opcode::VsubD: wd(d, rd(n) - rd(m)); break;
++        case Opcode::VmulD: wd(d, rd(n) * rd(m)); break;
++        case Opcode::VdivD: wd(d, rd(n) / rd(m)); break;
++        case Opcode::VmlaD: wd(d, rd(d) + rd(n) * rd(m)); break;
++        case Opcode::VmlsD: wd(d, rd(d) - rd(n) * rd(m)); break;
++        case Opcode::VnmlaD: wd(d, -rd(d) - rd(n) * rd(m)); break;
++        case Opcode::VnmlsD: wd(d, -rd(d) + rd(n) * rd(m)); break;
++        case Opcode::VnmulD: wd(d, -(rd(n) * rd(m))); break;
++        case Opcode::VabsD: wd(d, std::fabs(rd(m))); break;
++        case Opcode::VnegD: wd(d, -rd(m)); break;
++        case Opcode::VsqrtD: wd(d, std::sqrt(rd(m))); break;
++        case Opcode::VmovD:
++            state_.vfp_regs[d * 2] = state_.vfp_regs[m * 2];
++            state_.vfp_regs[d * 2 + 1] = state_.vfp_regs[m * 2 + 1];
++            break;
++        default: return;
++        }
++        d = next(d);
++        n = next(n);
++        if (!m_scalar) {
++            m = next(m);
++        }
++    }
++}
++
+ // ============================================================================
+ // Cache, Page Table & Register Accessors
+ // ============================================================================
+--- a/src/core/arm/fastinterp/fastinterp.h
++++ b/src/core/arm/fastinterp/fastinterp.h
+@@ -113,6 +113,10 @@ private:
+     /// Reoptimize a hot block (apply additional optimizations after detection)
+     void ReoptimizeHotBlock(BasicBlock* block);
+ 
++    /// Run one VFP data-processing instruction as a short vector, for FPSCR.LEN > 1
++    /// (ARM DDI 0100I, C5.1.3). Out of line: the handlers only test the length.
++    void ExecVfpVector(const DecodedInst& inst);
++
+     Memory::MemorySystem& memory_;
+     InterpreterState state_;
+     BlockCache cache_;
+--- a/src/core/arm/fastinterp/handlers/arm_vfp.inc
++++ b/src/core/arm/fastinterp/handlers/arm_vfp.inc
+@@ -9,6 +9,8 @@
+ 
+ // Helper macros for VFP register access (bit_cast/memcpy: no aliasing UB).
+ // #undef'd at the bottom of this file.
++// FPSCR.LEN (bits 18:16): a short vector of LEN+1 elements (VFPv2 short-vector mode)
++#define FPSCR_LEN_MASK 0x00070000u
+ #define VFP_S_READ(idx) (std::bit_cast<float>(state_.vfp_regs[(idx)]))
+ #define VFP_S_WRITE(idx, val) \
+     (state_.vfp_regs[(idx)] = std::bit_cast<u32>(static_cast<float>(val)))
+@@ -78,66 +80,118 @@ handle_Vmsr:
+ 
+ handle_VaddS:
+     CHECK_COND();
++    if (state_.fpscr & FPSCR_LEN_MASK) [[unlikely]] {
++        ExecVfpVector(*inst);
++        ADVANCE_AND_DISPATCH();
++    }
+     VFP_S_WRITE(inst->vfp.sd, VFP_S_READ(inst->vfp.sn) + VFP_S_READ(inst->vfp.sm));
+     ADVANCE_AND_DISPATCH();
+ 
+ handle_VsubS:
+     CHECK_COND();
++    if (state_.fpscr & FPSCR_LEN_MASK) [[unlikely]] {
++        ExecVfpVector(*inst);
++        ADVANCE_AND_DISPATCH();
++    }
+     VFP_S_WRITE(inst->vfp.sd, VFP_S_READ(inst->vfp.sn) - VFP_S_READ(inst->vfp.sm));
+     ADVANCE_AND_DISPATCH();
+ 
+ handle_VmulS:
+     CHECK_COND();
++    if (state_.fpscr & FPSCR_LEN_MASK) [[unlikely]] {
++        ExecVfpVector(*inst);
++        ADVANCE_AND_DISPATCH();
++    }
+     VFP_S_WRITE(inst->vfp.sd, VFP_S_READ(inst->vfp.sn) * VFP_S_READ(inst->vfp.sm));
+     ADVANCE_AND_DISPATCH();
+ 
+ handle_VdivS:
+     CHECK_COND();
++    if (state_.fpscr & FPSCR_LEN_MASK) [[unlikely]] {
++        ExecVfpVector(*inst);
++        ADVANCE_AND_DISPATCH();
++    }
+     VFP_S_WRITE(inst->vfp.sd, VFP_S_READ(inst->vfp.sn) / VFP_S_READ(inst->vfp.sm));
+     ADVANCE_AND_DISPATCH();
+ 
+ handle_VmlaS:
+     CHECK_COND();
++    if (state_.fpscr & FPSCR_LEN_MASK) [[unlikely]] {
++        ExecVfpVector(*inst);
++        ADVANCE_AND_DISPATCH();
++    }
+     VFP_S_WRITE(inst->vfp.sd, VFP_S_READ(inst->vfp.sd) + VFP_S_READ(inst->vfp.sn) * VFP_S_READ(inst->vfp.sm));
+     ADVANCE_AND_DISPATCH();
+ 
+ handle_VmlsS:
+     CHECK_COND();
++    if (state_.fpscr & FPSCR_LEN_MASK) [[unlikely]] {
++        ExecVfpVector(*inst);
++        ADVANCE_AND_DISPATCH();
++    }
+     VFP_S_WRITE(inst->vfp.sd, VFP_S_READ(inst->vfp.sd) - VFP_S_READ(inst->vfp.sn) * VFP_S_READ(inst->vfp.sm));
+     ADVANCE_AND_DISPATCH();
+ 
+ handle_VnmlaS:
+     CHECK_COND();
++    if (state_.fpscr & FPSCR_LEN_MASK) [[unlikely]] {
++        ExecVfpVector(*inst);
++        ADVANCE_AND_DISPATCH();
++    }
+     VFP_S_WRITE(inst->vfp.sd, -VFP_S_READ(inst->vfp.sd) - VFP_S_READ(inst->vfp.sn) * VFP_S_READ(inst->vfp.sm));
+     ADVANCE_AND_DISPATCH();
+ 
+ handle_VnmlsS:
+     CHECK_COND();
++    if (state_.fpscr & FPSCR_LEN_MASK) [[unlikely]] {
++        ExecVfpVector(*inst);
++        ADVANCE_AND_DISPATCH();
++    }
+     VFP_S_WRITE(inst->vfp.sd, -VFP_S_READ(inst->vfp.sd) + VFP_S_READ(inst->vfp.sn) * VFP_S_READ(inst->vfp.sm));
+     ADVANCE_AND_DISPATCH();
+ 
+ handle_VnmulS:
+     CHECK_COND();
++    if (state_.fpscr & FPSCR_LEN_MASK) [[unlikely]] {
++        ExecVfpVector(*inst);
++        ADVANCE_AND_DISPATCH();
++    }
+     VFP_S_WRITE(inst->vfp.sd, -(VFP_S_READ(inst->vfp.sn) * VFP_S_READ(inst->vfp.sm)));
+     ADVANCE_AND_DISPATCH();
+ 
+ handle_VabsS:
+     CHECK_COND();
++    if (state_.fpscr & FPSCR_LEN_MASK) [[unlikely]] {
++        ExecVfpVector(*inst);
++        ADVANCE_AND_DISPATCH();
++    }
+     VFP_S_WRITE(inst->vfp.sd, std::fabs(VFP_S_READ(inst->vfp.sm)));
+     ADVANCE_AND_DISPATCH();
+ 
+ handle_VnegS:
+     CHECK_COND();
++    if (state_.fpscr & FPSCR_LEN_MASK) [[unlikely]] {
++        ExecVfpVector(*inst);
++        ADVANCE_AND_DISPATCH();
++    }
+     VFP_S_WRITE(inst->vfp.sd, -VFP_S_READ(inst->vfp.sm));
+     ADVANCE_AND_DISPATCH();
+ 
+ handle_VsqrtS:
+     CHECK_COND();
++    if (state_.fpscr & FPSCR_LEN_MASK) [[unlikely]] {
++        ExecVfpVector(*inst);
++        ADVANCE_AND_DISPATCH();
++    }
+     VFP_S_WRITE(inst->vfp.sd, std::sqrt(VFP_S_READ(inst->vfp.sm)));
+     ADVANCE_AND_DISPATCH();
+ 
+ handle_VmovS:
+     CHECK_COND();
++    if (state_.fpscr & FPSCR_LEN_MASK) [[unlikely]] {
++        ExecVfpVector(*inst);
++        ADVANCE_AND_DISPATCH();
++    }
+     VFP_S_WRITE_U32(inst->vfp.sd, VFP_S_READ_U32(inst->vfp.sm));
+     ADVANCE_AND_DISPATCH();
+ 
+@@ -149,66 +203,118 @@ handle_VmovImmS:
+ 
+ handle_VaddD:
+     CHECK_COND();
++    if (state_.fpscr & FPSCR_LEN_MASK) [[unlikely]] {
++        ExecVfpVector(*inst);
++        ADVANCE_AND_DISPATCH();
++    }
+     VFP_D_WRITE(inst->vfp.sd, VFP_D_READ(inst->vfp.sn) + VFP_D_READ(inst->vfp.sm));
+     ADVANCE_AND_DISPATCH();
+ 
+ handle_VsubD:
+     CHECK_COND();
++    if (state_.fpscr & FPSCR_LEN_MASK) [[unlikely]] {
++        ExecVfpVector(*inst);
++        ADVANCE_AND_DISPATCH();
++    }
+     VFP_D_WRITE(inst->vfp.sd, VFP_D_READ(inst->vfp.sn) - VFP_D_READ(inst->vfp.sm));
+     ADVANCE_AND_DISPATCH();
+ 
+ handle_VmulD:
+     CHECK_COND();
++    if (state_.fpscr & FPSCR_LEN_MASK) [[unlikely]] {
++        ExecVfpVector(*inst);
++        ADVANCE_AND_DISPATCH();
++    }
+     VFP_D_WRITE(inst->vfp.sd, VFP_D_READ(inst->vfp.sn) * VFP_D_READ(inst->vfp.sm));
+     ADVANCE_AND_DISPATCH();
+ 
+ handle_VdivD:
+     CHECK_COND();
++    if (state_.fpscr & FPSCR_LEN_MASK) [[unlikely]] {
++        ExecVfpVector(*inst);
++        ADVANCE_AND_DISPATCH();
++    }
+     VFP_D_WRITE(inst->vfp.sd, VFP_D_READ(inst->vfp.sn) / VFP_D_READ(inst->vfp.sm));
+     ADVANCE_AND_DISPATCH();
+ 
+ handle_VmlaD:
+     CHECK_COND();
++    if (state_.fpscr & FPSCR_LEN_MASK) [[unlikely]] {
++        ExecVfpVector(*inst);
++        ADVANCE_AND_DISPATCH();
++    }
+     VFP_D_WRITE(inst->vfp.sd, VFP_D_READ(inst->vfp.sd) + VFP_D_READ(inst->vfp.sn) * VFP_D_READ(inst->vfp.sm));
+     ADVANCE_AND_DISPATCH();
+ 
+ handle_VmlsD:
+     CHECK_COND();
++    if (state_.fpscr & FPSCR_LEN_MASK) [[unlikely]] {
++        ExecVfpVector(*inst);
++        ADVANCE_AND_DISPATCH();
++    }
+     VFP_D_WRITE(inst->vfp.sd, VFP_D_READ(inst->vfp.sd) - VFP_D_READ(inst->vfp.sn) * VFP_D_READ(inst->vfp.sm));
+     ADVANCE_AND_DISPATCH();
+ 
+ handle_VnmlaD:
+     CHECK_COND();
++    if (state_.fpscr & FPSCR_LEN_MASK) [[unlikely]] {
++        ExecVfpVector(*inst);
++        ADVANCE_AND_DISPATCH();
++    }
+     VFP_D_WRITE(inst->vfp.sd, -VFP_D_READ(inst->vfp.sd) - VFP_D_READ(inst->vfp.sn) * VFP_D_READ(inst->vfp.sm));
+     ADVANCE_AND_DISPATCH();
+ 
+ handle_VnmlsD:
+     CHECK_COND();
++    if (state_.fpscr & FPSCR_LEN_MASK) [[unlikely]] {
++        ExecVfpVector(*inst);
++        ADVANCE_AND_DISPATCH();
++    }
+     VFP_D_WRITE(inst->vfp.sd, -VFP_D_READ(inst->vfp.sd) + VFP_D_READ(inst->vfp.sn) * VFP_D_READ(inst->vfp.sm));
+     ADVANCE_AND_DISPATCH();
+ 
+ handle_VnmulD:
+     CHECK_COND();
++    if (state_.fpscr & FPSCR_LEN_MASK) [[unlikely]] {
++        ExecVfpVector(*inst);
++        ADVANCE_AND_DISPATCH();
++    }
+     VFP_D_WRITE(inst->vfp.sd, -(VFP_D_READ(inst->vfp.sn) * VFP_D_READ(inst->vfp.sm)));
+     ADVANCE_AND_DISPATCH();
+ 
+ handle_VabsD:
+     CHECK_COND();
++    if (state_.fpscr & FPSCR_LEN_MASK) [[unlikely]] {
++        ExecVfpVector(*inst);
++        ADVANCE_AND_DISPATCH();
++    }
+     VFP_D_WRITE(inst->vfp.sd, std::fabs(VFP_D_READ(inst->vfp.sm)));
+     ADVANCE_AND_DISPATCH();
+ 
+ handle_VnegD:
+     CHECK_COND();
++    if (state_.fpscr & FPSCR_LEN_MASK) [[unlikely]] {
++        ExecVfpVector(*inst);
++        ADVANCE_AND_DISPATCH();
++    }
+     VFP_D_WRITE(inst->vfp.sd, -VFP_D_READ(inst->vfp.sm));
+     ADVANCE_AND_DISPATCH();
+ 
+ handle_VsqrtD:
+     CHECK_COND();
++    if (state_.fpscr & FPSCR_LEN_MASK) [[unlikely]] {
++        ExecVfpVector(*inst);
++        ADVANCE_AND_DISPATCH();
++    }
+     VFP_D_WRITE(inst->vfp.sd, std::sqrt(VFP_D_READ(inst->vfp.sm)));
+     ADVANCE_AND_DISPATCH();
+ 
+ handle_VmovD:
+     CHECK_COND();
++    if (state_.fpscr & FPSCR_LEN_MASK) [[unlikely]] {
++        ExecVfpVector(*inst);
++        ADVANCE_AND_DISPATCH();
++    }
+     state_.vfp_regs[inst->vfp.sd * 2] = state_.vfp_regs[inst->vfp.sm * 2];
+     state_.vfp_regs[inst->vfp.sd * 2 + 1] = state_.vfp_regs[inst->vfp.sm * 2 + 1];
+     ADVANCE_AND_DISPATCH();
+@@ -494,6 +600,7 @@ handle_VstmD:
+     }
+     ADVANCE_AND_DISPATCH();
+ 
++#undef FPSCR_LEN_MASK
+ #undef VFP_S_READ
+ #undef VFP_S_WRITE
+ #undef VFP_S_READ_U32

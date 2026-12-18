@@ -129,7 +129,8 @@ private struct ControllerEditorWrapper: UIViewControllerRepresentable {
         let carrier = ControlPreset(name: "",
                                     systems: SystemApplicability(system: system),
                                     portrait: layout.portrait,
-                                    landscape: layout.landscape)
+                                    landscape: layout.landscape,
+                                    duo: layout.duo)
         let vc = ControlLayoutEditorViewController(system: system, preset: carrier,
                                                    controllerMode: true)
         vc.delegate = context.coordinator
@@ -163,7 +164,8 @@ private struct ControllerEditorWrapper: UIViewControllerRepresentable {
             // distinguishable on the dashboard — reversible if that ever
             // matters more than the freeze.
             Analytics.signal("controls_editor", ["action": "preset_saved", "system": "\(system)"])
-            onSave(ControllerLayout(portrait: preset.portrait, landscape: preset.landscape))
+            onSave(ControllerLayout(portrait: preset.portrait, landscape: preset.landscape,
+                                    duo: preset.duo))
         }
 
         func editorDidCancel() { onCancel() }

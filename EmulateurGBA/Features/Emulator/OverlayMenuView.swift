@@ -7,7 +7,6 @@
 //
 
 import UIKit
-import CoreImage
 
 /// Per-game screen-orientation preference, chosen in the pause menu.
 /// `landscape`/`portrait` pin that orientation (and override the iOS portrait
@@ -40,6 +39,9 @@ protocol OverlayMenuDelegate: AnyObject {
     /// "Close the lid" or "Open the lid", the DS only (`setShowsLidButton`,
     /// `setLidClosed`).
     func overlayDidTapLid()
+    /// "Screen and controls" (1.3.6): the layout editor for this console when
+    /// Pro, the "use your whole screen" Pro sheet when free.
+    func overlayDidTapScreenAndControls()
 }
 
 final class OverlayMenuView: UIView {
@@ -47,8 +49,8 @@ final class OverlayMenuView: UIView {
 
     // MARK: - Constants
 
-    private static let allSpeeds: [Double] = [0.25, 0.5, 1, 1.5, 2, 3, 4]
-    private static let freeSpeeds: Set<Double> = [1, 1.5]
+    private static let allSpeeds = FastForwardSpeeds.all
+    private static let freeSpeeds = FastForwardSpeeds.free
 
     // MARK: - State
 
@@ -156,6 +158,18 @@ final class OverlayMenuView: UIView {
     /// the toggle pair (the label alone can't convey what it does). Built as an
     /// attributed string so the mini buttons can be inlined into the text.
     private lazy var buttonLockCaption = makeCaptionLabel("")
+
+    /// Screen and controls (his decision, 2026-12-07): where the need to move
+    /// the screen or the buttons comes up, in the game, rather than only in
+    /// Settings, where five players never found it. Full width under the
+    /// Sound / Hold / Appearance row (a fourth cell there would wrap its label
+    /// into a 66-point tile), with the premium border when it leads to Pro.
+    private lazy var screenControlsButton: UIButton = {
+        let btn = OverlayMenuView.makeButton(title: NSLocalizedString("overlay.screenControls", comment: ""),
+                                             icon: "rectangle.3.group")
+        btn.addTarget(self, action: #selector(screenControlsTapped), for: .touchUpInside)
+        return btn
+    }()
 
     /// Close the DS's lid (asked 2026-09-28, out of a Japanese support mail
     /// about a Zelda puzzle solved by folding the console). A handful of DS
@@ -587,6 +601,7 @@ final class OverlayMenuView: UIView {
         for btn in [soundButton, buttonLockButton, skinButton] { setActionButtonCompact(btn, true) }
         contentStack.addArrangedSubview(togglesRow)
         contentStack.addArrangedSubview(buttonLockCaption)
+        contentStack.addArrangedSubview(screenControlsButton)
         addSpacer(height: 4, to: contentStack)
 
         contentStack.addArrangedSubview(saveLoadLabel)
@@ -625,6 +640,8 @@ final class OverlayMenuView: UIView {
             layoutConstraints.append(btn.heightAnchor.constraint(equalToConstant: 56))
         }
         layoutConstraints.append(buttonLockCaption.widthAnchor.constraint(equalToConstant: w))
+        layoutConstraints.append(screenControlsButton.widthAnchor.constraint(equalToConstant: w))
+        layoutConstraints.append(screenControlsButton.heightAnchor.constraint(equalToConstant: 46))
         layoutConstraints.append(discsStack.widthAnchor.constraint(equalToConstant: w))
         layoutConstraints.append(lidButton.widthAnchor.constraint(equalToConstant: w))
         layoutConstraints.append(lidButton.heightAnchor.constraint(equalToConstant: 46))
@@ -703,9 +720,12 @@ final class OverlayMenuView: UIView {
         leftColumn.addArrangedSubview(togglesRow)
         leftColumn.addArrangedSubview(buttonLockCaption)
 
-        // Right column: save slots, and the disc picker under them when the
-        // game has one. Same column, so the two "pick a thing" lists stay
-        // together and the left column keeps its fixed height.
+        // Right column: "Screen and controls" first (his call, 2026-12-09: at
+        // the foot of the left column it sat below the fold on a phone), then
+        // the save slots, and the disc picker under them when the game has
+        // one. Same column, so the two "pick a thing" lists stay together.
+        rightColumn.addArrangedSubview(screenControlsButton)
+        addSpacer(height: 4, to: rightColumn)
         rightColumn.addArrangedSubview(saveLoadLabel)
         rightColumn.addArrangedSubview(slotsStack)
         addSpacer(height: 4, to: rightColumn)
@@ -736,6 +756,8 @@ final class OverlayMenuView: UIView {
             layoutConstraints.append(btn.heightAnchor.constraint(equalToConstant: 52))
         }
         layoutConstraints.append(buttonLockCaption.widthAnchor.constraint(equalToConstant: fullW))
+        layoutConstraints.append(screenControlsButton.widthAnchor.constraint(equalToConstant: fullW))
+        layoutConstraints.append(screenControlsButton.heightAnchor.constraint(equalToConstant: btnH))
         layoutConstraints.append(discsStack.widthAnchor.constraint(equalToConstant: fullW))
         layoutConstraints.append(lidButton.widthAnchor.constraint(equalToConstant: fullW))
         layoutConstraints.append(lidButton.heightAnchor.constraint(equalToConstant: btnH))
@@ -819,9 +841,21 @@ final class OverlayMenuView: UIView {
     }
 
     /// Show the lid row: the DS alone has a lid (set once, at the menu's setup).
+    /// The Auto / Portrait / Landscape row. Hidden on the iPhone Duo's inner
+    /// screen (1.3.6), which ignores an app's orientations: a lock there would
+    /// do nothing. Shown everywhere else, as always.
+    func setShowsOrientationRow(_ shows: Bool) {
+        orientationLabel.isHidden = !shows
+        orientationStack.isHidden = !shows
+    }
+
     func setShowsLidButton(_ shows: Bool) {
         lidButton.isHidden = !shows
         lidCaption.isHidden = !shows
+    }
+
+    @objc private func screenControlsTapped() {
+        delegate?.overlayDidTapScreenAndControls()
     }
 
     @objc private func lidTapped() {
@@ -961,6 +995,8 @@ final class OverlayMenuView: UIView {
         // player who sees this many times, where a lock would only frustrate.
         applyPremiumStyle(to: cheatsButton, active: !isPro)
         cheatsButton.accessibilityHint = isPro ? nil : NSLocalizedString("pro.badge", comment: "")
+        applyPremiumStyle(to: screenControlsButton, active: !isPro)
+        screenControlsButton.accessibilityHint = isPro ? nil : NSLocalizedString("pro.badge", comment: "")
     }
 
     /// Applies the premium visual signature to a Pro-gated UI element: a faint
@@ -1293,44 +1329,27 @@ final class OverlayMenuView: UIView {
 
     @objc private func skinTapped() { delegate?.overlayDidTapSkin() }
 
-    /// Sets the Skin button's icon to the running game's console glyph (the same
-    /// console-<system> art used in the library stats). Rendered like the Retro Pal brand
-    /// component on the Nostalgia skins — a monochrome duotone that KEEPS the image's detail
-    /// but in a single hue, here the menu-icon colour (white) — instead of a flat silhouette.
+    /// Sets the Skin button's icon to the running game's console drawing (the same
+    /// `console-<system>` art the library shows), in its own colours.
     func setSkinIcon(_ image: UIImage?) {
         guard let image else { return }   // keep the SF fallback if no console art
-        let tinted = Self.monochrome(image, color: .white) ?? image
-        let icon = Self.resized(tinted, maxWidth: 30, maxHeight: 22)
-            .withRenderingMode(.alwaysOriginal)   // carry the duotone shading, don't re-tint
+        // In its own colours since the voxel drawings (2026-11-06). The flat
+        // art was tinted white here, a duotone that kept its shapes; a shaded
+        // machine tinted white turns to grey mush, and in colour it reads
+        // on the button's 15 % white like the rest of the menu's icons.
+        let icon = Self.resized(image, maxWidth: 30, maxHeight: 22)
+            .withRenderingMode(.alwaysOriginal)   // its own colours, never the button's tint
         skinButton.configuration?.image = icon
         // The DS's lid row wears the same drawing (shown on the DS alone).
         lidButton.configuration?.image = icon
     }
 
-    private static let ciContext = CIContext(options: nil)
-
-    /// Monochrome duotone of `image` in `color`, preserving luminance detail — the same
-    /// CIColorMonochrome treatment the console dresses use for the Retro Pal brand mark.
-    private static func monochrome(_ image: UIImage, color: UIColor) -> UIImage? {
-        guard let ci = CIImage(image: image) else { return nil }
-        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-        color.getRed(&r, green: &g, blue: &b, alpha: &a)
-        guard let f = CIFilter(name: "CIColorMonochrome", parameters: [
-            kCIInputImageKey: ci,
-            "inputColor": CIColor(red: r, green: g, blue: b),
-            "inputIntensity": 1.0,
-        ]), let out = f.outputImage,
-            let cg = ciContext.createCGImage(out, from: out.extent) else { return nil }
-        return UIImage(cgImage: cg)
-    }
-
-    /// Aspect-fits `image` into a small icon box (raster console art has no point-size,
-    /// unlike an SF Symbol, so it must be resized before sitting in the compact tile).
     private static func resized(_ image: UIImage, maxWidth: CGFloat, maxHeight: CGFloat) -> UIImage {
         guard image.size.width > 0, image.size.height > 0 else { return image }
         let s = min(maxWidth / image.size.width, maxHeight / image.size.height)
         let target = CGSize(width: image.size.width * s, height: image.size.height * s)
-        return UIGraphicsImageRenderer(size: target).image { _ in
+        return UIGraphicsImageRenderer(size: target).image { ctx in
+            ctx.cgContext.interpolationQuality = .high   // 600 px art into 30 points
             image.draw(in: CGRect(origin: .zero, size: target))
         }
     }

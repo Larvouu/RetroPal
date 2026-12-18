@@ -148,8 +148,17 @@ final class ControlLayoutStore {
     }
 
     /// Returns the active preset for the given system, or nil if "Default" is selected.
+    ///
+    /// nil too for a player who is not Pro (his call, 2026-12-09): a lapsed
+    /// subscriber goes back to the original layout, its dress included,
+    /// instead of keeping a layout that every way to change ("Écran et
+    /// commandes", Customize controls) now answers with the Pro sheet. The
+    /// same rule as `activeControllerLayout`. The choice itself is kept, not
+    /// cleared: a wrong "not Pro" for a moment costs the player nothing, and
+    /// Pro again brings their layout back.
     func activePreset(system: PresetSystem) -> ControlPreset? {
-        guard let id = activePresetID(system: system) else { return nil }
+        guard UserDefaults.standard.bool(forKey: "isPro"),
+              let id = activePresetID(system: system) else { return nil }
         return loadPresets().first { $0.id == id }
     }
 

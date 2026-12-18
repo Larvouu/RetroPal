@@ -98,10 +98,9 @@
 "settings.players.header" = "Spelare";
 "settings.players.footer" = "Spelare 1 spelar på konsolerna för en spelare och styr menyerna. Tryck på en knapp på en handkontroll så lyser dess rad upp, och ändra ordningen med pilarna. En handkontroll som kopplas från och kommer tillbaka hamnar sist.";
 "settings.controls.controllerActive.footer" = "En handkontroll är ansluten, så touch-inställningarna ovan är avstängda.";
-"settings.controls.dpad.footer" = "Inställningarna för styrkors/joystick och klippknapp gäller standardlayouten. Varje egen profil har sitt eget val av styrkors/joystick, och dess klippknapp är alltid synlig.";
+"settings.controls.dpad.footer" = "Valet av styrkors/joystick gäller standardlayouten. Varje egen profil har sitt eget val.";
 "settings.dpad" = "D-Pad";
 "settings.joystick" = "Joystick";
-"settings.clipButton" = "Klippknapp";
 "details.playAsP2" = "Spela som Spelare 2";
 "details.playAsP2.caption" = "Du spelar Spelare 2, med pekkontrollerna eller din handkontroll, och spelet sköter Spelare 1: träna mot datorn från andra sidan. En andra handkontroll spelar Spelare 1.";
 "settings.nds.swapScreens" = "Byt skärmar";
@@ -371,6 +370,32 @@
 "remap.action.clip" = "Klipp";
 "remap.clear" = "Ta bort";
 "remap.actions.footer" = "De här genvägarna har ingen knapp som standard. Tilldela en för att använda dem. Snabbspolningen gäller så länge knappen hålls in. Svep på en rad för att ta bort den.";
+"ff.button.a11y" = "Snabbspolning";
+"ff.toast.hint" = "%@ · Håll inne för att välja dina hastigheter";
+"ff.picker.title" = "Snabbspolning";
+"ff.picker.caption" = "Ett tryck på knappen växlar mellan de här två hastigheterna.";
+"ff.picker.normal" = "Normal hastighet";
+"ff.picker.fast" = "Snabb hastighet";
+"ff.picker.proLine" = "Med Retro Pal Pro väljer du vilka två hastigheter du vill, från 0,25x till 4x.";
+"ff.picker.manage" = "Hantera hastigheter";
+"overlay.screenControls" = "Skärm och kontroller";
+"layout.retroPal.use" = "Använd Retro Pal Pro-layouten";
+"layout.retroPal.name" = "Retro Pal Pro";
+"layout.chooser.caption" = "Layouterna för den här konsolen. Tryck på en för att använda den, spelet uppdateras direkt.";
+"layout.chooser.original" = "Ursprunglig layout";
+"layout.chooser.original.caption" = "De ursprungliga knapparna, med det skin du väljer.";
+"layout.chooser.retroPal.caption" = "Färdig från Retro Pal för den här konsolen på den här enheten.";
+"layout.chooser.mine" = "Dina layouter";
+"layout.chooser.edit" = "Redigera den här";
+"layout.chooser.copyEdit" = "Skapa en kopia och redigera";
+"layout.chooser.copyCreated" = "Layouten %@ har skapats";
+"layout.chooser.create" = "Skapa en egen";
+"prompt.controls.showcase.title" = "Använd hela skärmen på din iPhone";
+"prompt.controls.showcase.title.ipad" = "Använd hela skärmen på din iPad";
+"prompt.controls.showcase.subtitle" = "Placera skärmen och varje knapp där du vill, i den storlek och opacitet du vill.";
+"prompt.controls.showcase.ready" = "För %@ är Retro Pal Pro-layouten nedan klar: ett tryck så är det gjort.";
+"prompt.controls.showcase.label" = "Retro Pal Pro-layout";
+"prompt.controls.showcase.remap" = "Mappa även om knapparna på din kontroll.";
 "settings.remapKeyboard" = "Mappa om tangentbordets tangenter";
 "keyremap.directions.header" = "Riktningar";
 "keyremap.buttons.header" = "Knappar";
@@ -386,6 +411,8 @@
 "layout.default" = "Standard";
 "layout.presets" = "Förinställningar";
 "layout.presets.footer" = "Rotera enheten i redigeraren för att anpassa liggande layout separat.";
+"layout.rename.title" = "Byt namn på förinställningen";
+"layout.presets.renameHint" = "Håll ned en förinställning för att byta namn på den.";
 "layout.newPreset" = "Ny förinställning";
 "layout.newPreset.title" = "Ny förinställning";
 "layout.newPreset.namePlaceholder" = "Förinställningsnamn";
@@ -397,6 +424,7 @@
 "layout.editor.reset.message" = "Detta återställer alla kontroller och skärmar i den aktuella orienteringen till standardposition, storlek och genomsynlighet.";
 "layout.editor.show" = "Visa";
 "layout.editor.hide" = "Dölj";
+"layout.editor.rotate" = "Rotera";
 "layout.editor.hint" = "Tryck på en kontroll eller en skärm för att redigera den. Dra för att flytta, nyp för att ändra storlek.";
 "layout.editor.cannotHide" = "Meny- och klippknappen är alltid synliga, så att du kan pausa och spela in när som helst.";
 "layout.editor.size" = "Storlek";
@@ -805,28 +833,26 @@
 "externalDisplay.idle.hint.ipad" = "Starta ett spel på din iPad";
 
 /* --- What's New, rewritten each release --- */
-"whatsnew.s1.title" = "Nintendo 3DS";
-"whatsnew.s1.b1" = "Nintendo 3DS-spel går nu att spela i Retro Pal, gratis för alla: båda skärmarna, pekskärmen, Circle Pad och C-spaken från New 3DS på en handkontrolls högra spak.";
-"whatsnew.s1.b2" = "Sparfiler, sparlägen, tillbakaspolning och officiella omslag fungerar från första dagen. Spel som använder kameran, mikrofonen eller rörelse använder din iPhones.";
-"whatsnew.s1.b3" = "Fuskkoder och egna skins för 3DS med {PRO}, som på alla konsoler.";
-"whatsnew.s1.b4" = "RetroAchievements stöder inte ett enda 3DS-spel, så 3DS-spel har inga prestationer.";
-"whatsnew.s2.title" = "Retro story";
-"whatsnew.s2.b1" = "Din historia som spelare på en sida: din speltid, dina mest spelade spel, dina konsoler i en ring och dina speldagar. Historiken sparas på varje enhet och följer med dig via iCloud.";
-"whatsnew.s2.b2" = "Märken markerar stegen i din historia, från ditt första spel till tusen timmar. När du får ett visas det överst på skärmen, med ett eget ljud.";
-"whatsnew.s2.b3" = "Varje december din årssammanfattning: några skärmar att svepa igenom, var och en redo att dela som bild.";
-"whatsnew.s3.title" = "Utseende och kontroller";
-"whatsnew.s3.b1" = "Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS, Super Nintendo och NES har nu ett riktigt gjutet styrkors, format som konsolens eget.";
-"whatsnew.s3.b2" = "Klassisk har nu samma bibliotek som de andra utseendena, på sin enfärgat svarta bakgrund.";
-"whatsnew.s3.b3" = "RetroAchievements-sidan är tydligare: först din profil och dina senaste prestationer, sedan dina spel, och ett tryck öppnar ett spels sida.";
-"whatsnew.s3.b4" = "På iPad sitter varje konsols styrkors och knappar nu längst ner vid kanterna, där tummarna vilar.";
-"whatsnew.s4.title" = "Dessutom";
-"whatsnew.s4.b1" = "Importera spel från .7z-, .rar-, .tar-, .gz- och .xz-arkiv, inte bara från .zip.";
-"whatsnew.s4.b2" = "PlayStation- och PSP-spel importeras säkrare: skivfiler med olika versaler, ZIP-arkiv över 4 GB och det riktiga namnet på ett PSP-spel, läst från dess EBOOT.";
-"whatsnew.s4.b3" = "Ett PSP-spel som kraschar i emulatorn säger det nu, i stället för att frysa.";
-"whatsnew.s4.b4" = "Spelläget i iOS slås på när du spelar, för mindre fördröjning med Bluetooth-kontroller och AirPods.";
-"whatsnew.s4.b5" = "Retro Pal frågar innan ett spel raderas från biblioteket.";
-"whatsnew.s4.b6" = "På ett tangentbord trycker 1 och 2 på det andra paret axelknappar: ZL och ZR på 3DS, L2 och R2 på PlayStation, Z på Nintendo 64.";
-"whatsnew.s4.b7" = "Super Nintendo-, NES-, Master System- och Game Gear-spel med accenter eller japanska tecken i namnet behåller nu sina sparningar i spelet.";
+"whatsnew.s1.title" = "iPhone Duo";
+"whatsnew.s1.b1" = "Retro Pal är gjort för iPhone Duo: alla tretton konsoler spelas på den yttre skärmen och på den stora inre skärmen, stående eller liggande, med kontrollerna placerade för dina tummar på var och en.";
+"whatsnew.s1.b2" = "Med en handkontroll fyller spelet hela skärmen.";
+"whatsnew.s1.b3" = "Din egen layout för varje skärm på iPhone Duo med {PRO}, så att en layout gjord på en skärm aldrig sträcks ut på den andra.";
+"whatsnew.s2.title" = "En ny logotyp";
+"whatsnew.s2.b1" = "Retro Pal har en ny logotyp: en handkontroll i voxlar mot en stjärnhimmel. Du ser den på hemskärmen, på konsolernas skins och på bilderna du delar.";
+"whatsnew.s3.title" = "Snabbspolning på konsolen";
+"whatsnew.s3.b1" = "En knapp för snabbspolning sitter nu på konsolen, där klippknappen satt: ett tryck växlar mellan din normala och din snabba hastighet, och håller du in den väljer du båda. Tänd tar den färgen från din konsols skin.";
+"whatsnew.s3.b2" = "Vilka två hastigheter du vill, från 0,25x till 4x, med {PRO}.";
+"whatsnew.s3.b3" = "Att spela in ett klipp är fortfarande ett tryck bort, i pausmenyn.";
+"whatsnew.s4.title" = "Skärm och kontroller";
+"whatsnew.s4.b1" = "En ny knapp i pausmenyn: Skärm och kontroller.";
+"whatsnew.s4.b2" = "Välj din layout direkt i spelet, växla mellan dina egna eller ta Retro Pal Pro-layouten som Retro Pal har gjort färdig, för varje konsol på iPhone, med {PRO}.";
+"whatsnew.s4.b3" = "I Anpassa kontroller kan du vrida L, R, ZL, ZR och de andra axelknapparna ett kvarts varv medan bokstäverna står kvar upprätt, och byta namn på en layout genom att hålla ned den, med {PRO}.";
+"whatsnew.s5.title" = "Dessutom";
+"whatsnew.s5.b1" = "De tretton konsolerna har nya teckningar i hela appen.";
+"whatsnew.s5.b2" = "När biblioteket visar en enda konsol visar sorteringsknappen den konsolen.";
+"whatsnew.s5.b3" = "Nintendo 3DS: spel som frågar efter en Mii hittar nu en.";
+"whatsnew.s5.b4" = "Nintendo 3DS: ett spels manualknapp får det inte längre att frysa.";
+"whatsnew.s5.b5" = "Nintendo 3DS: vissa spel fryser inte längre efter att du har skrivit ditt namn.";
 
 /* RetroAchievements - a set that is attached but contributed no rows */
 "ra.dashboard.set.empty" = "Inga prestationer från den här serien är inlästa.";
@@ -929,3 +955,13 @@
 "story.year.daysSince" = "%1$@ speldagar sedan %2$@";
 
 "story.badge.new" = "Nytt märke";
+
+/* First-session Pro card (1.3.6) */
+"prompt.firstSession.title" = "Retro Pal är gratis, och förblir det";
+"prompt.firstSession.subtitle" = "13 konsoler, alla spel du lägger till, inga annonser, ingen tidsgräns.";
+"prompt.firstSession.lead" = "Vill du gå längre lägger Pro till:";
+"prompt.firstSession.rewind" = "30 sekunders tillbakaspolning (du har 5)";
+"prompt.firstSession.slots" = "5 sparplatser (du har 2)";
+"prompt.firstSession.speeds" = "Alla hastigheter, från 0,25× till 4×";
+"prompt.firstSession.controls" = "Din egen kontrollerlayout och knappmappning";
+"prompt.firstSession.footer" = "Du hittar Pro när som helst i Inställningar.";

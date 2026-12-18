@@ -86,8 +86,8 @@ struct RAShareScaffold<Picker: View>: View {
     /// fraction — the same estimate the screenshot card sheet uses (aspect 1,
     /// no hint header). Portrait only; landscape uses `.large`.
     private var detentFraction: CGFloat {
-        let w = UIScreen.main.bounds.width
-        let h = UIScreen.main.bounds.height
+        let w = AppScreen.bounds.width
+        let h = AppScreen.bounds.height
         let estimated = (w - 24) + 200 + (hasPicker ? 50 : 0)
         return min(0.96, estimated / h)
     }

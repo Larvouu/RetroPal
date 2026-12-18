@@ -98,10 +98,9 @@
 "settings.players.header" = "玩家";
 "settings.players.footer" = "玩家 1 會遊玩單人主機的遊戲，並操作選單。按下控制器上的任一按鈕，它所在的列就會亮起，再用箭頭調整順序。中斷連線後再連回來的控制器會排到最後。";
 "settings.controls.controllerActive.footer" = "已連接控制器，上方的觸控操作設定已停用。";
-"settings.controls.dpad.footer" = "十字鍵/搖桿與短片按鈕的選擇會套用到預設佈局。每個自訂預設組各有自己的十字鍵/搖桿選擇，而短片按鈕永遠保持顯示。";
+"settings.controls.dpad.footer" = "十字鍵/搖桿的選擇會套用到預設佈局。每個自訂預設組各有自己的選擇。";
 "settings.dpad" = "十字鍵";
 "settings.joystick" = "搖桿";
-"settings.clipButton" = "短片按鈕";
 "details.playAsP2" = "以 2P 遊玩";
 "details.playAsP2.caption" = "不論用觸控或控制器，你都操作 2P，1P 則由遊戲控制：從另一邊和電腦對練。第二個控制器會成為 1P。";
 "settings.nds.swapScreens" = "交換上下畫面";
@@ -369,6 +368,32 @@
 "remap.action.clip" = "短片";
 "remap.clear" = "清除";
 "remap.actions.footer" = "這些快速功能預設沒有按鈕。指定按鈕後才會生效。快轉在按住按鈕時生效。滑動列即可清除。";
+"ff.button.a11y" = "快轉";
+"ff.toast.hint" = "%@・按住即可選擇速度";
+"ff.picker.title" = "快轉";
+"ff.picker.caption" = "點一下按鈕，就會在這兩種速度之間切換。";
+"ff.picker.normal" = "正常速度";
+"ff.picker.fast" = "快轉速度";
+"ff.picker.proLine" = "Retro Pal Pro 可讓你任選兩種速度，從 0.25 倍到 4 倍。";
+"ff.picker.manage" = "管理速度";
+"overlay.screenControls" = "螢幕與操作";
+"layout.retroPal.use" = "使用 Retro Pal Pro 佈局";
+"layout.retroPal.name" = "Retro Pal Pro";
+"layout.chooser.caption" = "這台主機的佈局。點一下即可使用，遊戲會立即更新。";
+"layout.chooser.original" = "原始佈局";
+"layout.chooser.original.caption" = "原本的按鈕配置，搭配你選的外觀。";
+"layout.chooser.retroPal.caption" = "Retro Pal 為這台主機與這部裝置準備好的佈局。";
+"layout.chooser.mine" = "你的佈局";
+"layout.chooser.edit" = "編輯這個佈局";
+"layout.chooser.copyEdit" = "建立副本並編輯";
+"layout.chooser.copyCreated" = "已建立佈局「%@」";
+"layout.chooser.create" = "自己建立";
+"prompt.controls.showcase.title" = "善用 iPhone 的整個螢幕";
+"prompt.controls.showcase.title.ipad" = "善用 iPad 的整個螢幕";
+"prompt.controls.showcase.subtitle" = "把螢幕和每個按鈕放在你想要的位置，調成你想要的大小和不透明度。";
+"prompt.controls.showcase.ready" = "%@ 的 Retro Pal Pro 佈局已在下方準備好，點一下就完成。";
+"prompt.controls.showcase.label" = "Retro Pal Pro 佈局";
+"prompt.controls.showcase.remap" = "也能重新對應控制器的按鈕。";
 "settings.remapKeyboard" = "重新對應鍵盤按鍵";
 "keyremap.directions.header" = "方向";
 "keyremap.buttons.header" = "按鈕";
@@ -384,6 +409,8 @@
 "layout.default" = "預設";
 "layout.presets" = "預設組";
 "layout.presets.footer" = "在編輯器中旋轉裝置，即可另外自訂橫向佈局。";
+"layout.rename.title" = "重新命名預設組";
+"layout.presets.renameHint" = "按住預設組即可重新命名。";
 "layout.newPreset" = "新增預設組";
 "layout.newPreset.title" = "新增預設組";
 "layout.newPreset.namePlaceholder" = "預設組名稱";
@@ -395,6 +422,7 @@
 "layout.editor.reset.message" = "這會把目前方向的所有按鈕與畫面，重設回預設的位置、大小與不透明度。";
 "layout.editor.show" = "顯示";
 "layout.editor.hide" = "隱藏";
+"layout.editor.rotate" = "旋轉";
 "layout.editor.hint" = "點一下按鈕或畫面即可編輯。拖曳移動，兩指縮放調整大小。";
 "layout.editor.cannotHide" = "選單與短片按鈕永遠保持顯示，讓你隨時可以暫停與錄影。";
 "layout.editor.size" = "大小";
@@ -802,28 +830,26 @@
 "externalDisplay.idle.hint.ipad" = "請在 iPad 上啟動遊戲";
 
 /* --- What's New, rewritten each release --- */
-"whatsnew.s1.title" = "Nintendo 3DS";
-"whatsnew.s1.b1" = "現在可以在 Retro Pal 玩 Nintendo 3DS 遊戲，所有人都免費：兩個螢幕、觸控螢幕、滑控鈕，New 3DS 的 C 搖桿則對應控制器的右搖桿。";
-"whatsnew.s1.b2" = "存檔、即時存檔、倒帶與官方封面從第一天起就能用。使用相機、麥克風或體感的遊戲，會直接用你 iPhone 上的功能。";
-"whatsnew.s1.b3" = "有了 {PRO}，3DS 也能使用金手指與自訂外觀，和其他主機一樣。";
-"whatsnew.s1.b4" = "RetroAchievements 不支援任何 3DS 遊戲，因此 3DS 遊戲沒有成就。";
-"whatsnew.s2.title" = "復古故事";
-"whatsnew.s2.b1" = "把你的玩家故事收進一頁：遊玩時間、最常玩的遊戲、以圓環呈現的主機比例，以及你的遊戲日。紀錄保存在每部裝置上，並透過 iCloud 跟著你。";
-"whatsnew.s2.b2" = "徽章記錄你故事中的每個里程碑，從第一款遊戲到一千小時。獲得徽章時，會在螢幕頂端出現，並播放專屬音效。";
-"whatsnew.s2.b3" = "每年 12 月送上你的年度回顧：幾個可以滑動瀏覽的畫面，每一個都能分享成圖片。";
-"whatsnew.s3.title" = "外觀與操作";
-"whatsnew.s3.b1" = "Game Boy、Game Boy Color、Game Boy Advance、任天堂 DS、超級任天堂和紅白機，現在都有真正立體成型的十字鍵，形狀和主機上的一樣。";
-"whatsnew.s3.b2" = "「經典」現在也有和其他外觀相同的遊戲庫，搭配純黑背景。";
-"whatsnew.s3.b3" = "RetroAchievements 頁面更清楚了：先顯示你的個人檔案和最近的成就，再列出你的遊戲，輕點即可開啟遊戲頁面。";
-"whatsnew.s3.b4" = "在 iPad 上，每台主機的十字鍵和按鈕現在都移到畫面下方的邊緣，正好在你拇指的位置。";
-"whatsnew.s4.title" = "此外";
-"whatsnew.s4.b1" = "現在不只能從 .zip，也能從 .7z、.rar、.tar、.gz 和 .xz 壓縮檔匯入遊戲。";
-"whatsnew.s4.b2" = "PlayStation 和 PSP 遊戲的匯入更穩定：支援大小寫不同的光碟檔案、超過 4 GB 的 ZIP 壓縮檔，PSP 遊戲也會從 EBOOT 讀取真正的名稱。";
-"whatsnew.s4.b3" = "PSP 遊戲在模擬器中當掉時，現在會告訴你，而不是卡住不動。";
-"whatsnew.s4.b4" = "遊玩時會開啟 iOS 的遊戲模式，降低藍牙控制器與 AirPods 的延遲。";
-"whatsnew.s4.b5" = "從遊戲庫刪除遊戲前，會先請你確認。";
-"whatsnew.s4.b6" = "使用鍵盤時，1 和 2 會按下第二組肩鍵：3DS 上是 ZL 和 ZR，PlayStation 上是 L2 和 R2，任天堂64 上是 Z。";
-"whatsnew.s4.b7" = "名稱含有重音符號或日文的超級任天堂、紅白機、Master System 和 Game Gear 遊戲，現在都能正確保留遊戲內存檔。";
+"whatsnew.s1.title" = "iPhone Duo";
+"whatsnew.s1.b1" = "Retro Pal 為 iPhone Duo 打造：十三台主機都能在外螢幕和大大的內螢幕上玩，直放或橫放皆可，每個螢幕上的按鈕都放在你的拇指處。";
+"whatsnew.s1.b2" = "接上手把時，遊戲會佔滿整個螢幕。";
+"whatsnew.s1.b3" = "使用 {PRO}，可為 iPhone Duo 的每個螢幕設定自己的佈局，在一個螢幕上做好的佈局不會被拉伸到另一個螢幕。";
+"whatsnew.s2.title" = "全新標誌";
+"whatsnew.s2.b1" = "Retro Pal 換上了全新標誌：星空中的體素手把。你會在主畫面、主機外觀，以及你分享的圖片上看到它。";
+"whatsnew.s3.title" = "主機上的快轉";
+"whatsnew.s3.b1" = "主機上原本的短片按鈕，換成了快轉按鈕：點一下在一般速度與快轉速度之間切換，長按可選擇這兩種速度。亮起時，會呈現你主機外觀的顏色。";
+"whatsnew.s3.b2" = "使用 {PRO}，可從 0.25 倍到 4 倍任選兩種速度。";
+"whatsnew.s3.b3" = "錄製短片仍然只要一點，就在暫停選單裡。";
+"whatsnew.s4.title" = "螢幕與操作";
+"whatsnew.s4.b1" = "暫停選單新增一個按鈕：螢幕與操作。";
+"whatsnew.s4.b2" = "使用 {PRO}，可在遊戲中直接選擇佈局、切換你自己的佈局，或使用 Retro Pal 已做好的 Retro Pal Pro 佈局，iPhone 上的每一部遊戲機都有。";
+"whatsnew.s4.b3" = "使用 {PRO}，可在「自訂操作」中將 L、R、ZL、ZR 等肩部按鍵每次旋轉 90 度，字母保持正向；按住佈局即可重新命名。";
+"whatsnew.s5.title" = "其他";
+"whatsnew.s5.b1" = "十三台主機在整個 App 中都有了新的插圖。";
+"whatsnew.s5.b2" = "當資料庫只顯示一台主機時，排序按鈕會顯示這台主機。";
+"whatsnew.s5.b3" = "Nintendo 3DS：需要 Mii 的遊戲，現在能找到 Mii 了。";
+"whatsnew.s5.b4" = "Nintendo 3DS：遊戲的說明書按鈕不會再讓遊戲卡住。";
+"whatsnew.s5.b5" = "Nintendo 3DS：部分遊戲在輸入名字後不會再卡住。";
 
 /* RetroAchievements - a set that is attached but contributed no rows */
 "ra.dashboard.set.empty" = "這個系列沒有載入任何成就。";
@@ -926,3 +952,13 @@
 "story.year.daysSince" = "從 %2$@ 起遊玩 %1$@ 天";
 
 "story.badge.new" = "新徽章";
+
+/* First-session Pro card (1.3.6) */
+"prompt.firstSession.title" = "Retro Pal 免費，而且永遠免費";
+"prompt.firstSession.subtitle" = "13 台主機、你加入的每一款遊戲，沒有廣告，沒有時間限制。";
+"prompt.firstSession.lead" = "想玩得更深入，Pro 還提供：";
+"prompt.firstSession.rewind" = "30 秒倒帶（目前 5 秒）";
+"prompt.firstSession.slots" = "5 個存檔欄位（目前 2 個）";
+"prompt.firstSession.speeds" = "所有速度，從 0.25 倍到 4 倍";
+"prompt.firstSession.controls" = "自訂控制器配置與按鈕對應";
+"prompt.firstSession.footer" = "隨時可以在「設定」中找到 Pro。";

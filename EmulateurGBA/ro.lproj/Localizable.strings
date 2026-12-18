@@ -98,10 +98,9 @@
 "settings.players.header" = "Jucători";
 "settings.players.footer" = "Jucătorul 1 joacă pe consolele pentru un singur jucător și controlează meniurile. Apasă un buton pe un controler ca să i se aprindă rândul, apoi schimbă ordinea cu săgețile. Un controler care se deconectează și revine trece la final.";
 "settings.controls.controllerActive.footer" = "Un controler este conectat, așa că setările tactile de mai sus sunt dezactivate.";
-"settings.controls.dpad.footer" = "Opțiunile pentru cruce direcțională/joystick și butonul de clip se aplică aspectului implicit. Fiecare profil personalizat are propria alegere cruce/joystick, iar butonul său de clip rămâne mereu vizibil.";
+"settings.controls.dpad.footer" = "Alegerea cruce direcțională/joystick se aplică aspectului implicit. Fiecare profil personalizat o are pe a sa.";
 "settings.dpad" = "D-Pad";
 "settings.joystick" = "Joystick";
-"settings.clipButton" = "Buton clip";
 "details.playAsP2" = "Joacă ca Jucătorul 2";
 "details.playAsP2.caption" = "Joci ca Jucătorul 2, cu comenzile tactile sau cu controlerul, iar jocul îl conduce pe Jucătorul 1: antrenează-te contra calculatorului din cealaltă parte. Un al doilea controler joacă Jucătorul 1.";
 "settings.nds.swapScreens" = "Inversează ecranele";
@@ -371,6 +370,32 @@
 "remap.action.clip" = "Clip";
 "remap.clear" = "Șterge";
 "remap.actions.footer" = "Aceste scurtături nu au niciun buton implicit. Asociază unul pentru a le folosi. Derularea rapidă se aplică cât timp ții butonul apăsat. Glisează un rând pentru a-l șterge.";
+"ff.button.a11y" = "Derulare rapidă";
+"ff.toast.hint" = "%@ · Ține apăsat pentru a alege vitezele";
+"ff.picker.title" = "Derulare rapidă";
+"ff.picker.caption" = "O atingere pe buton comută între aceste două viteze.";
+"ff.picker.normal" = "Viteză normală";
+"ff.picker.fast" = "Viteză rapidă";
+"ff.picker.proLine" = "Cu Retro Pal Pro alegi oricare două viteze, de la 0,25x la 4x.";
+"ff.picker.manage" = "Gestionează vitezele";
+"overlay.screenControls" = "Ecran și comenzi";
+"layout.retroPal.use" = "Folosește aspectul Retro Pal Pro";
+"layout.retroPal.name" = "Retro Pal Pro";
+"layout.chooser.caption" = "Aspectele pentru această consolă. Atinge unul ca să-l folosești, jocul se schimbă imediat.";
+"layout.chooser.original" = "Aspectul original";
+"layout.chooser.original.caption" = "Butoanele originale, cu skinul ales de tine.";
+"layout.chooser.retroPal.caption" = "Gata făcut de Retro Pal pentru această consolă, pe acest dispozitiv.";
+"layout.chooser.mine" = "Aspectele tale";
+"layout.chooser.edit" = "Editează-l pe acesta";
+"layout.chooser.copyEdit" = "Creează o copie și editează";
+"layout.chooser.copyCreated" = "Aspectul %@ a fost creat";
+"layout.chooser.create" = "Creează-ți propriul aspect";
+"prompt.controls.showcase.title" = "Folosește tot ecranul iPhone-ului";
+"prompt.controls.showcase.title.ipad" = "Folosește tot ecranul iPad-ului";
+"prompt.controls.showcase.subtitle" = "Așază ecranul și fiecare buton unde vrei, la ce mărime și opacitate vrei.";
+"prompt.controls.showcase.ready" = "Pentru %@, aspectul Retro Pal Pro de mai jos e gata: o atingere și s-a făcut.";
+"prompt.controls.showcase.label" = "Aspectul Retro Pal Pro";
+"prompt.controls.showcase.remap" = "Reasociază și butoanele controllerului.";
 "settings.remapKeyboard" = "Reasociază tastele tastaturii";
 "keyremap.directions.header" = "Direcții";
 "keyremap.buttons.header" = "Butoane";
@@ -386,6 +411,8 @@
 "layout.default" = "Implicit";
 "layout.presets" = "Presetări";
 "layout.presets.footer" = "Rotește dispozitivul în editor pentru a personaliza aspectul peisaj separat.";
+"layout.rename.title" = "Redenumește presetarea";
+"layout.presets.renameHint" = "Ține apăsat pe o presetare pentru a o redenumi.";
 "layout.newPreset" = "Presetare nouă";
 "layout.newPreset.title" = "Presetare nouă";
 "layout.newPreset.namePlaceholder" = "Nume presetare";
@@ -397,6 +424,7 @@
 "layout.editor.reset.message" = "Toate butoanele și ecranele din orientarea curentă revin la poziția, dimensiunea și opacitatea implicite.";
 "layout.editor.show" = "Arată";
 "layout.editor.hide" = "Ascunde";
+"layout.editor.rotate" = "Rotește";
 "layout.editor.hint" = "Atinge un buton sau un ecran pentru a-l edita. Trage pentru a muta, apropie degetele pentru a redimensiona.";
 "layout.editor.cannotHide" = "Butoanele de meniu și de clip rămân mereu vizibile, ca să poți pune pauză și înregistra oricând.";
 "layout.editor.size" = "Dimensiune";
@@ -805,28 +833,26 @@
 "externalDisplay.idle.hint.ipad" = "Pornește un joc pe iPad";
 
 /* --- What's New, rewritten each release --- */
-"whatsnew.s1.title" = "Nintendo 3DS";
-"whatsnew.s1.b1" = "Jocurile Nintendo 3DS rulează acum în Retro Pal, gratuit pentru toți: ambele ecrane, ecranul tactil, Circle Pad și C-Stick de pe New 3DS pe joystickul drept al unui controler.";
-"whatsnew.s1.b2" = "Salvările, stările de salvare, derularea înapoi și copertele oficiale funcționează din prima zi. Jocurile care folosesc camera, microfonul sau mișcarea le folosesc pe cele ale iPhone-ului tău.";
-"whatsnew.s1.b3" = "Coduri și skinuri personalizate pentru 3DS cu {PRO}, ca pe orice consolă.";
-"whatsnew.s1.b4" = "RetroAchievements nu acceptă niciun joc 3DS, așa că jocurile 3DS nu au realizări.";
-"whatsnew.s2.title" = "Retro story";
-"whatsnew.s2.b1" = "Povestea ta de jucător pe o singură pagină: timpul jucat, jocurile cele mai jucate, consolele tale într-un inel și zilele de joc. Istoricul tău rămâne pe fiecare dispozitiv și te urmează prin iCloud.";
-"whatsnew.s2.b2" = "Insignele marchează etapele poveștii tale, de la primul joc la o mie de ore. Când câștigi una, apare în partea de sus a ecranului, cu un sunet al ei.";
-"whatsnew.s2.b3" = "În fiecare decembrie, recapitularea anului tău: câteva ecrane de derulat, fiecare gata de distribuit ca imagine.";
-"whatsnew.s3.title" = "Aspect și controale";
-"whatsnew.s3.b1" = "Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS, Super Nintendo și NES au acum o cruce direcțională turnată adevărată, cu forma celei de pe consolă.";
-"whatsnew.s3.b2" = "Clasic are acum aceeași bibliotecă ca celelalte aspecte, pe fundalul său negru uniform.";
-"whatsnew.s3.b3" = "Pagina RetroAchievements e mai clară: întâi profilul tău și ultimele realizări, apoi jocurile tale, iar o atingere deschide pagina unui joc.";
-"whatsnew.s3.b4" = "Pe iPad, crucea direcțională și butoanele fiecărei console stau acum jos, lângă margini, unde se odihnesc degetele mari.";
-"whatsnew.s4.title" = "Și în plus";
-"whatsnew.s4.b1" = "Importă jocuri din arhive .7z, .rar, .tar, .gz și .xz, nu doar din .zip.";
-"whatsnew.s4.b2" = "Jocurile PlayStation și PSP se importă mai sigur: fișiere de disc cu majuscule diferite, arhive ZIP de peste 4 GB și numele real al unui joc PSP, citit din EBOOT-ul lui.";
-"whatsnew.s4.b3" = "Un joc PSP care se blochează în emulator spune acum asta, în loc să înghețe.";
-"whatsnew.s4.b4" = "Modul Joc din iOS pornește când joci, pentru mai puțină întârziere la controlerele Bluetooth și la AirPods.";
-"whatsnew.s4.b5" = "Retro Pal cere confirmare înainte de a șterge un joc din bibliotecă.";
-"whatsnew.s4.b6" = "Pe o tastatură, 1 și 2 apasă a doua pereche de butoane de umăr: ZL și ZR pe 3DS, L2 și R2 pe PlayStation, Z pe Nintendo 64.";
-"whatsnew.s4.b7" = "Jocurile Super Nintendo, NES, Master System și Game Gear cu diacritice sau caractere japoneze în nume își păstrează acum salvările din joc.";
+"whatsnew.s1.title" = "iPhone Duo";
+"whatsnew.s1.b1" = "Retro Pal e făcut pentru iPhone Duo: toate cele treisprezece console merg pe ecranul exterior și pe marele ecran interior, vertical sau orizontal, cu comenzile așezate pentru degetele mari pe fiecare.";
+"whatsnew.s1.b2" = "Cu un controller, jocul ocupă tot ecranul.";
+"whatsnew.s1.b3" = "Aspectul tău pentru fiecare ecran al iPhone Duo cu {PRO}, ca un aspect făcut pe un ecran să nu fie niciodată întins pe celălalt.";
+"whatsnew.s2.title" = "Un logo nou";
+"whatsnew.s2.b1" = "Retro Pal are un logo nou: un controller din voxeli pe un cer înstelat. Îl găsești pe ecranul principal, pe skinurile consolelor și pe imaginile pe care le distribui.";
+"whatsnew.s3.title" = "Derulare rapidă pe consolă";
+"whatsnew.s3.b1" = "Pe consolă e acum un buton de derulare rapidă, în locul butonului de clip: o atingere trece între viteza normală și viteza rapidă, iar ținut apăsat te lasă să le alegi pe amândouă. Aprins, ia culoarea skinului consolei.";
+"whatsnew.s3.b2" = "Oricare două viteze, de la 0,25x la 4x, cu {PRO}.";
+"whatsnew.s3.b3" = "Înregistrarea unui clip rămâne la o atingere, în meniul de pauză.";
+"whatsnew.s4.title" = "Ecran și comenzi";
+"whatsnew.s4.b1" = "Un buton nou în meniul de pauză: Ecran și comenzi.";
+"whatsnew.s4.b2" = "Alege-ți aspectul direct în joc, treci de la unul la altul dintre ale tale sau ia aspectul Retro Pal Pro gata făcut de Retro Pal, pentru fiecare consolă pe iPhone, cu {PRO}.";
+"whatsnew.s4.b3" = "În Personalizează comenzile, rotește L, R, ZL, ZR și celelalte butoane de umăr cu un sfert de tură, cu litera mereu dreaptă, și redenumește un aspect ținând apăsat pe el, cu {PRO}.";
+"whatsnew.s5.title" = "Și în plus";
+"whatsnew.s5.b1" = "Cele treisprezece console au desene noi în toată aplicația.";
+"whatsnew.s5.b2" = "Când biblioteca arată o singură consolă, butonul de sortare arată acea consolă.";
+"whatsnew.s5.b3" = "Nintendo 3DS: jocurile care cer un Mii găsesc acum unul.";
+"whatsnew.s5.b4" = "Nintendo 3DS: butonul de manual al unui joc nu-l mai blochează.";
+"whatsnew.s5.b5" = "Nintendo 3DS: unele jocuri nu se mai blochează după ce îți scrii numele.";
 
 /* RetroAchievements - a set that is attached but contributed no rows */
 "ra.dashboard.set.empty" = "Nu este încărcată nicio realizare din această serie.";
@@ -929,3 +955,13 @@
 "story.year.daysSince" = "Zile de joc din %2$@: %1$@";
 
 "story.badge.new" = "Insignă nouă";
+
+/* First-session Pro card (1.3.6) */
+"prompt.firstSession.title" = "Retro Pal este gratuit și va rămâne așa";
+"prompt.firstSession.subtitle" = "13 console, toate jocurile adăugate, fără reclame, fără limită de timp.";
+"prompt.firstSession.lead" = "Pentru mai mult, Pro adaugă:";
+"prompt.firstSession.rewind" = "30 de secunde de derulare înapoi (acum 5)";
+"prompt.firstSession.slots" = "5 sloturi de salvare (acum 2)";
+"prompt.firstSession.speeds" = "Toate vitezele, de la 0,25× la 4×";
+"prompt.firstSession.controls" = "Aranjament propriu pentru controller și reasignarea butoanelor";
+"prompt.firstSession.footer" = "Găsește Pro oricând în Setări.";

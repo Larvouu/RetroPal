@@ -39,7 +39,7 @@ struct IsometricCardPreview<Face: View>: View {
     private let layers = 10
     /// Total faux thickness in points (kept mostly sideways = a side edge).
     private let depth: CGFloat = 3
-    private var cardWidth: CGFloat { min(UIScreen.main.bounds.width - 96, maxWidth ?? 300) }
+    private var cardWidth: CGFloat { min(AppScreen.bounds.width - 96, maxWidth ?? 300) }
     private var cardHeight: CGFloat { cardWidth / max(aspect, 0.1) }
 
     /// Signed tilt fraction (-1...1). Places the thickness + grounding shadow on

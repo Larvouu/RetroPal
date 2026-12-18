@@ -1,0 +1,98 @@
+FastInterp decodes VMOV between two core registers and two single registers
+
+VMOV Sm, Sm1, Rt, Rt2 and VMOV Rt, Rt2, Sm, Sm1 (the coprocessor 10 form of the
+64-bit transfer, encoding 1100010x ... 1010 00M1 Vm) were left to fall through
+("cp10 ... is rare on 3DS"), so they reached the VFP load/store decode and ran as
+a VSTMIA / VLDMIA of imm8 single registers at the address in Rt2: VMOV s7, s8,
+r4, r5 (0xEC454A33) stored 51 registers at [r5], VMOV r10, r11, s1, s2 loaded
+48 from [r11], and the registers themselves were never moved. DynCom moves them.
+
+Yo-kai Watch Sangokushi (Japan) runs both forms in its vertex routine at
+0x0017DF90, first right after the player's name is confirmed: the stores wrote
+over game memory and the game looped for good on a read at 0x70 (reported by a
+player, 2026-11-30). The forms are now decoded into two handlers, Sm = Vm:M,
+the two registers consecutive. Sm = 31 is UNPREDICTABLE and not handled apart.
+
+Tools/3ds-bench, from the name confirmation: before, unmapped writes at
+0xFFFFFF34 and up, then the loop; after, no unmapped access and the next screen
+(choose your hero). The game's 124,696 VFP and coprocessor words, run through
+DecodeArmCoprocessor, now all decode to the family their disassembly names.
+
+--- a/src/core/arm/fastinterp/fastinterp.cpp
++++ b/src/core/arm/fastinterp/fastinterp.cpp
+@@ -342,6 +342,8 @@ u64 ARM_FastInterp::ExecuteBlock(BasicBlock* block) {
+         HANDLER(VmovSToArm),
+         HANDLER(VmovArmToD),
+         HANDLER(VmovDToArm),
++        HANDLER(VmovArmToSS),
++        HANDLER(VmovSSToArm),
+         HANDLER(Vmrs),
+         HANDLER(Vmsr),
+ 
+--- a/src/core/arm/fastinterp/fastinterp_decode.cpp
++++ b/src/core/arm/fastinterp/fastinterp_decode.cpp
+@@ -170,6 +170,8 @@ static u8 ComputeTicks(const DecodedInst& inst, bool is_thumb) {
+     case Opcode::VmovSToArm:
+     case Opcode::VmovArmToD:
+     case Opcode::VmovDToArm:
++    case Opcode::VmovArmToSS:
++    case Opcode::VmovSSToArm:
+     case Opcode::Vmrs:
+     case Opcode::Vmsr:
+         return 2;
+@@ -1024,6 +1026,7 @@ bool ARM_FastInterp::ReadsPcAsSource(const DecodedInst& inst) {
+     case Opcode::VmovArmToS:
+         return inst.vfp.rt == 15;
+     case Opcode::VmovArmToD:
++    case Opcode::VmovArmToSS:
+         return inst.vfp.rt == 15 || inst.vfp.rt2 == 15;
+     case Opcode::Vmsr:
+         return inst.vfp.rt == 15;
+@@ -2390,7 +2393,14 @@ static void DecodeArmCoprocessor(u32 inst, DecodedInst& out) {
+             out.opcode = from_coproc ? Opcode::VmovDToArm : Opcode::VmovArmToD;
+             return;
+         }
+-        // cp10 (two single-precision registers) is rare on 3DS; fall through unchanged.
++        if (cp == 0xA) { // cp10: two consecutive single-precision registers
++            const bool from_coproc = (inst >> 20) & 1; // L bit: 1 = S->ARM, 0 = ARM->S
++            out.vfp.rt = (inst >> 12) & 0xF;
++            out.vfp.rt2 = (inst >> 16) & 0xF;
++            out.vfp.sd = ((inst & 0xF) << 1) | ((inst >> 5) & 1); // Sm = Vm:M
++            out.opcode = from_coproc ? Opcode::VmovSSToArm : Opcode::VmovArmToSS;
++            return;
++        }
+     }
+ 
+     // VFP Load/Store: bits[27:25] = 110, coprocessor 10 or 11
+--- a/src/core/arm/fastinterp/fastinterp_types.h
++++ b/src/core/arm/fastinterp/fastinterp_types.h
+@@ -180,6 +180,8 @@ enum class Opcode : u16 {
+     VmovSToArm, // VMOV Rt, Sn (single to ARM)
+     VmovArmToD, // VMOV Dn, Rt, Rt2 (ARM to double)
+     VmovDToArm, // VMOV Rt, Rt2, Dn (double to ARM)
++    VmovArmToSS, // VMOV Sm, Sm1, Rt, Rt2 (ARM to two singles)
++    VmovSSToArm, // VMOV Rt, Rt2, Sm, Sm1 (two singles to ARM)
+     Vmrs,       // VMRS Rt, FPSCR
+     Vmsr,       // VMSR FPSCR, Rt
+ 
+--- a/src/core/arm/fastinterp/handlers/arm_vfp.inc
++++ b/src/core/arm/fastinterp/handlers/arm_vfp.inc
+@@ -49,6 +49,18 @@ handle_VmovDToArm:
+     state_.regs[inst->vfp.rt2] = state_.vfp_regs[inst->vfp.sd * 2 + 1];
+     ADVANCE_AND_DISPATCH();
+ 
++handle_VmovArmToSS:
++    CHECK_COND();
++    state_.vfp_regs[inst->vfp.sd] = state_.regs[inst->vfp.rt];
++    state_.vfp_regs[inst->vfp.sd + 1] = state_.regs[inst->vfp.rt2];
++    ADVANCE_AND_DISPATCH();
++
++handle_VmovSSToArm:
++    CHECK_COND();
++    state_.regs[inst->vfp.rt] = state_.vfp_regs[inst->vfp.sd];
++    state_.regs[inst->vfp.rt2] = state_.vfp_regs[inst->vfp.sd + 1];
++    ADVANCE_AND_DISPATCH();
++
+ handle_Vmrs:
+     CHECK_COND();
+     if (inst->vfp.rt == 15) {

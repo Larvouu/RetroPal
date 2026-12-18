@@ -42,6 +42,8 @@ struct RAAchievementsLandscapeView: View {
     /// An iPad window: a wider header column, a capped wall.
     @TabletSurface private var isTablet
     @Environment(\.surfaceSafeAreaInsets) private var surfaceInsets
+    /// The iPhone Duo window, nil on every other device (review 2026-11-27).
+    @Environment(\.duoWindow) private var duoWindow
     /// Observed so a theme change repaints this surface.
     @ObservedObject private var themeStore = LandscapeThemeStore.shared
 
@@ -68,6 +70,7 @@ struct RAAchievementsLandscapeView: View {
                 VStack(spacing: 0) {
                     topBar
                         .padding(.horizontal, 24)
+                        .duoBarClearsStatusColumn(duoWindow, insets: insets)
                         .padding(.top, LandscapeChrome.barTopPadding(tablet: isTablet, insets: insets))
                     // Upright on an iPad the header stands above the wall in one
                     // scroll; on its side the two are columns.

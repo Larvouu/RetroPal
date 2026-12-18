@@ -13,7 +13,6 @@ struct SettingsView: View {
     /// only shows while haptics are ON. Read by TouchControlsView.fireHaptic.
     @AppStorage("hapticStrength") private var hapticStrength: Int = 3
     @AppStorage("useJoystick") private var useJoystick: Bool = false
-    @AppStorage("showClipButton") private var showClipButton: Bool = true
     /// TV layout for the DS on an external display. Default matches
     /// ExternalDisplayManager's own default when the key is absent.
     @AppStorage(ExternalDisplayManager.ndsSideBySideKey)
@@ -31,6 +30,13 @@ struct SettingsView: View {
     /// An iPad window: the list is capped to a readable width there.
     @TabletSurface private var isTablet
     @Environment(\.surfaceSafeAreaInsets) private var surfaceInsets
+    /// The iPhone Duo window, nil on every other device. On the Duo the
+    /// Library · Settings switch is our vertical bar, centred in the status
+    /// column (his review, 2026-11-27).
+    @Environment(\.duoWindow) private var duoWindow
+    /// The Duo on its side, outer or inner screen: the window whose status
+    /// column holds the bar. The inner screen upright keeps the iPad's pill.
+    private var duoWide: DuoWindow? { duoWindow?.isWide == true ? duoWindow : nil }
     /// The shell's tab selection, so the landscape bar can go back to the
     /// library (the system tab bar is hidden there).
     @Binding var selectedTab: AppTab
@@ -98,6 +104,7 @@ struct SettingsView: View {
     /// The store-screenshot game page's console and look (2026-10-31),
     /// remembered so the next screenshot starts where the last one was.
     @AppStorage("debugScreenshotConsole") private var debugScreenshotConsole: String = PreviewSystem.gba.rawValue
+    @AppStorage("debugShowcaseConsole") private var debugShowcaseConsole: String = PresetSystem.gba.rawValue
     @AppStorage(PreviewLook.storageKey) private var debugScreenshotLook: PreviewLook = .nostalgia
     #endif
     #if DEBUG
@@ -294,6 +301,9 @@ struct SettingsView: View {
             } else {
                 settingsList
                     .uprightLook(isActive: isActiveTab)
+                    // The Duo's outer screen upright: our bar, centred, as on
+                    // the library's welcome (the system's is hidden below).
+                    .duoRail(duoWindow, selected: .settings) { tab in selectedTab = tab }
             }
         }
         // Landscape draws its own bar on the library's ground and hides the
@@ -302,7 +312,7 @@ struct SettingsView: View {
         // Library · Settings pill at the bottom, either way up (2026-09-08,
         // see `LandscapeChrome.tabPill`).
         .toolbar(isLandscape ? .hidden : .visible, for: .navigationBar)
-        .toolbar(isLandscape ? .hidden : .visible, for: .tabBar)
+        .toolbar(isLandscape || duoWindow != nil ? .hidden : .visible, for: .tabBar)
         .navigationTitle(NSLocalizedString("settings.title", comment: ""))
         .navigationDestination(isPresented: Binding(get: { controllerPush != nil },
                                                     set: { if !$0 { controllerPush = nil } })) {
@@ -365,7 +375,7 @@ struct SettingsView: View {
         }
         #endif
         .sheet(item: $proSheetItem) { item in
-            ProUpgradeView(context: item.context)
+            ProUpgradeView(context: item.context, showcase: item.showcase)
                 .presentationDetents([.large])
         }
         .sheet(isPresented: $showRomGuide) {
@@ -476,8 +486,9 @@ struct SettingsView: View {
                         .foregroundStyle(.white)
                     Spacer(minLength: 8)
                     ControllerStatusBadge(tint: .white)
-                    // An iPad has the pill at the bottom for that (2026-09-08).
-                    if !isTablet {
+                    // An iPad has the pill at the bottom for that (2026-09-08);
+                    // the Duo, its bar in the status column.
+                    if !isTablet && duoWide == nil {
                         FocusableButton(shape: .capsule) {
                             selectedTab = .library
                         } label: {
@@ -488,6 +499,10 @@ struct SettingsView: View {
                 }
                 .frame(height: 40)
                 .padding(.horizontal, 24)
+                // The Duo on its side: the bar clears the status column (the
+                // camera's side on the outer screen, the time on the inner).
+                .padding(.leading, duoWide != nil ? insets.left : 0)
+                .padding(.trailing, duoWide != nil ? insets.right : 0)
                 .padding(.top, LandscapeChrome.barTopPadding(tablet: isTablet, insets: insets))
                 // On an iPad the list is capped to a readable width and centred;
                 // a phone keeps it edge to edge.
@@ -498,7 +513,7 @@ struct SettingsView: View {
                     .padding(.trailing, insets.right)
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                if isTablet {
+                if isTablet && duoWide == nil {
                     LandscapeChrome.tabPill(selected: .settings, insets: insets) { tab in
                         selectedTab = tab
                     }
@@ -506,6 +521,10 @@ struct SettingsView: View {
             }
         }
         .ignoresSafeArea()
+        // The Duo on its side (review 2026-11-27): the bar in the status
+        // column, centred, on the camera's side on the outer screen.
+        .duoRail(duoWide, edge: DuoChrome.columnOnLeft(insets) ? .leading : .trailing,
+                 selected: .settings) { tab in selectedTab = tab }
         .environment(\.colorScheme, .dark)
     }
 
@@ -577,12 +596,6 @@ struct SettingsView: View {
                          : NSLocalizedString("settings.dpad", comment: ""))
                 }
                 .controllerToggle($useJoystick)
-                .disabled(controllers.isConnected)
-
-                Toggle(isOn: $showClipButton) {
-                    controlsRowLabel(NSLocalizedString("settings.clipButton", comment: ""))
-                }
-                .controllerToggle($showClipButton)
                 .disabled(controllers.isConnected)
 
                 // Customize stays tappable even with a controller connected: it
@@ -1080,9 +1093,43 @@ struct SettingsView: View {
                 debugProSheetButton("Cheat codes tapped", context: .cheatCodesTapped)
                 debugProSheetButton("Tapped locked feature (generic)", context: .tappedLockedFeature)
                 debugProSheetButton("Customize controls", context: .customizeControls)
+                // The "use your whole screen" sheet (1.3.6 part B) for a chosen
+                // console, on this device as detected (iPhone, iPad, iPhone
+                // Duo), with that console's presentation screen as the
+                // picture: reviewable with no game imported.
+                Picker("Controls sheet console", selection: $debugShowcaseConsole) {
+                    ForEach(PresetSystem.allCases, id: \.rawValue) { system in
+                        Text(verbatim: ConsoleChoiceList.name(system)
+                             + (RetroPalLayouts.layout(for: system) == nil ? " (no layout)" : ""))
+                            .tag(system.rawValue)
+                    }
+                }
+                Button("Open the controls sheet for this console") {
+                    let system = PresetSystem(rawValue: debugShowcaseConsole) ?? .gba
+                    let showcase = RetroPalLayouts.layout(for: system).map {
+                        ControlsShowcase.Content(system: system, layout: $0,
+                                                 picture: ControlsShowcase.presentationPicture(for: system))
+                    }
+                    proSheetItem = ProSheetItem(context: .customizeControls, showcase: showcase)
+                }
+                .disabled(RetroPalLayouts.layout(for: PresetSystem(rawValue: debugShowcaseConsole) ?? .gba) == nil)
                 debugProSheetButton("Custom skins (create/edit/import)", context: .customSkins)
                 debugProSheetButton("Video filters (Appearance ▸ Screen)", context: .videoFilters)
                 debugProSheetButton("External display / AirPlay (Settings)", context: .externalDisplay)
+                // The first-session card (1.3.6): its lines follow what the
+                // player did, so one preview per case worth seeing.
+                debugProSheetButton("First session: nothing used",
+                                    context: .firstSessionCard(.init()))
+                debugProSheetButton("First session: rewind + speed",
+                                    context: .firstSessionCard(.init(rewound: true, changedSpeed: true)))
+                debugProSheetButton("First session: controller only",
+                                    context: .firstSessionCard(.init(usedController: true)))
+                debugProSheetButton("First session: all four used",
+                                    context: .firstSessionCard(.init(rewound: true, savedState: true,
+                                                                     changedSpeed: true, usedController: true)))
+                Button("First session: reset, shows on the next Quit") {
+                    PromptTracker.shared.resetFirstSessionCardForDebug()
+                }
             }
                 .listRowBackground(landscapeRowBackground)
 
@@ -1092,6 +1139,28 @@ struct SettingsView: View {
                 ForEach(PreviewSystem.galleryOrder, id: \.self) { system in
                     NavigationLink(destination: PhonePreviewGallery(system: system)) {
                         Text(verbatim: "In game: \(system.consoleName)")
+                    }
+                }
+            }
+                .listRowBackground(landscapeRowBackground)
+
+            // The iPhone Duo (1.3.6): every console on each Duo window and pose,
+            // and the probe that reads the Duo live in Xcode's Duo simulator.
+            Section("Debug iPhone Duo (outer, inner, half open, Split View)") {
+                NavigationLink(destination: DuoProbeView()) {
+                    Text(verbatim: "iPhone Duo probe")
+                }
+                // Every page (library, settings, game details, RetroAchievements,
+                // the pause menu, each console in game) on the Duo's inner and
+                // outer screens, both ways.
+                ForEach(TabletPreviewPage.allCases) { page in
+                    NavigationLink(destination: TabletPreviewGallery(page: page, devices: TabletPreviewDevice.duo)) {
+                        Text(verbatim: "Duo: \(page.title)")
+                    }
+                }
+                ForEach(PreviewSystem.galleryOrder, id: \.self) { system in
+                    NavigationLink(destination: DuoPreviewGallery(system: system)) {
+                        Text(verbatim: "In game, every Duo window: \(system.consoleName)")
                     }
                 }
             }
@@ -1305,6 +1374,9 @@ struct SettingsView: View {
     struct ProSheetItem: Identifiable {
         let id = UUID()
         let context: ProPromptContext
+        /// The controls sheet's showcase when a debug row chose it; nil reads
+        /// the library, as the sheet does for a player.
+        var showcase: ControlsShowcase.Content? = nil
     }
 
     /// Shared premium treatment for every Pro-gated row. Warm gold → purple

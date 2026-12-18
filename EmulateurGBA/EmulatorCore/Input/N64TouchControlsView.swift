@@ -109,9 +109,18 @@ final class N64TouchControlsView: TouchControlsView {
         stick.reset()
     }
 
+    /// The iPhone Duo's inner screen on its side: L and R glued under the
+    /// picture's frame, rounded only at their bottom corners
+    /// (`DuoDress.n64ShouldersUnderScreen`). Set before `setDressed` by whoever
+    /// lays the Duo page out; false everywhere else.
+    var shouldersUnderScreen = false
+
     override func setDressed(_ on: Bool, isLandscape: Bool, system: PresetSystem,
                              variant: DressVariant = .nostalgia) {
         super.setDressed(on, isLandscape: isLandscape, system: system, variant: variant)
+        let glued: FlushEdge = on && shouldersUnderScreen ? .top : .none
+        btnL.flushEdge = glued
+        btnR.flushEdge = glued
         let kind = TouchControlsView.dressKind(for: system)
         // Every colour below comes from the variant's palette: the built-in one
         // for Classic and Retro Pal, the player's own for a custom skin.

@@ -17,6 +17,13 @@ struct ControlPresetsView: View {
     @State private var editingPreset: ControlPreset?
     @State private var newPresetName = ""
     @State private var newPresetSystem: PresetSystem = .gba
+    /// The preset a long press is renaming, and the name being typed.
+    @State private var renaming: ControlPreset?
+    @State private var renameDraft = ""
+    #if DEBUG
+    /// The file a DEBUG export shares (his layouts reaching the bundle).
+    @State private var exportURL: URL?
+    #endif
 
     private let store = ControlLayoutStore.shared
 
@@ -25,6 +32,9 @@ struct ControlPresetsView: View {
             List {
                 activeLayoutSection
                 presetsSection
+                #if DEBUG
+                exportSection
+                #endif
             }
         }
         .navigationTitle(NSLocalizedString("settings.customizeControls", comment: ""))
@@ -32,6 +42,14 @@ struct ControlPresetsView: View {
         .onAppear { reload() }
         .sheet(isPresented: $showNewPresetSheet) {
             newPresetSheet
+        }
+        .alert(NSLocalizedString("layout.rename.title", comment: ""),
+               isPresented: Binding(get: { renaming != nil },
+                                    set: { if !$0 { renaming = nil } })) {
+            TextField(NSLocalizedString("layout.newPreset.namePlaceholder", comment: ""),
+                      text: $renameDraft)
+            Button(NSLocalizedString("common.cancel", comment: ""), role: .cancel) {}
+            Button(NSLocalizedString("common.save", comment: "")) { commitRename() }
         }
         .fullScreenCover(item: $editingPreset) { preset in
             EditorWrapper(preset: preset, system: preset.systems.system,
@@ -124,6 +142,16 @@ struct ControlPresetsView: View {
                             .font(.caption)
                     }
                 }
+                // A long press renames it (his ask, 2026-12-10), the same
+                // menu and alert a game's long press offers in the library.
+                .contextMenu {
+                    Button {
+                        renameDraft = preset.name
+                        renaming = preset
+                    } label: {
+                        Label(NSLocalizedString("details.rename", comment: ""), systemImage: "pencil")
+                    }
+                }
             }
             .onDelete { indexSet in
                 for index in indexSet {
@@ -143,10 +171,55 @@ struct ControlPresetsView: View {
         } header: {
             Text(NSLocalizedString("layout.presets", comment: ""))
         } footer: {
-            Text(NSLocalizedString("layout.presets.footer", comment: ""))
+            Text(NSLocalizedString("layout.presets.footer", comment: "")
+                 + " " + NSLocalizedString("layout.presets.renameHint", comment: ""))
         }
         .landscapeGlassRow()
     }
+
+    #if DEBUG
+    // MARK: - Export (DEBUG)
+
+    /// One row per preset: shares it as a `.json` file, the form the bundled
+    /// `RetroPalLayouts.json` holds (his ready-made layouts, 2026-12-07). From
+    /// a phone, AirDrop it to the Mac; from the simulator, Save to Files. The
+    /// files go in `ressources/presets/` for the bundle to be built from them.
+    private var exportSection: some View {
+        Section {
+            ForEach(presets) { preset in
+                Button {
+                    exportURL = writeExport(preset)
+                } label: {
+                    Label("Export \(preset.name) (\(RetroPalLayouts.shortTag(preset.systems.system)))",
+                          systemImage: "square.and.arrow.up")
+                }
+            }
+        } header: {
+            Text(verbatim: "Debug: export for the Retro Pal layouts")
+        }
+        .sheet(item: Binding(get: { exportURL.map(ExportFile.init) },
+                             set: { if $0 == nil { exportURL = nil } })) { file in
+            ActivityShareSheet(activityItems: [file.url], tracked: false)
+        }
+    }
+
+    private struct ExportFile: Identifiable {
+        let url: URL
+        var id: String { url.path }
+    }
+
+    /// Written to a temporary file named after the console and the device
+    /// family, so a folder of exports says what each one is.
+    private func writeExport(_ preset: ControlPreset) -> URL? {
+        guard let data = RetroPalLayouts.exportJSON(preset) else { return nil }
+        let device = UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"
+        let safeName = preset.name.replacingOccurrences(of: "/", with: "-")
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("layout-\(RetroPalLayouts.shortTag(preset.systems.system))-\(device)-\(safeName).json")
+        do { try data.write(to: url, options: .atomic) } catch { return nil }
+        return url
+    }
+    #endif
 
     // MARK: - New Preset Sheet
 
@@ -193,6 +266,16 @@ struct ControlPresetsView: View {
         for system in ConsoleChoiceList.all {
             activeIDs[system] = store.activePresetID(system: system)
         }
+    }
+
+    /// Saves the typed name; an empty one leaves the preset as it was.
+    private func commitRename() {
+        let name = renameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard var preset = renaming, !name.isEmpty, name != preset.name else { renaming = nil; return }
+        preset.name = name
+        store.updatePreset(preset)
+        renaming = nil
+        reload()
     }
 
     private func createPreset() {

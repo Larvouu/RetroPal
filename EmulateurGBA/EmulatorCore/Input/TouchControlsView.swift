@@ -180,15 +180,28 @@ class TouchControlsView: UIView {
     let btnStart = SmallButton(label: "START")
     let btnSelect = SmallButton(label: "SELECT")
     let btnMenu = SmallButton(systemImage: "gearshape.fill")
-    let btnClip = SmallButton(systemImage: "film.fill")
+    /// The fast-forward button (1.3.6). It sits where CLIP was, and keeps the
+    /// `btnClip` element so every console's seat and every saved preset keep
+    /// working; only what it does and its icon changed (clip is in the pause menu).
+    let btnClip = SmallButton(systemImage: "forward.fill")
 
     // Map each button view to its bitmask
     private(set) var buttonMap: [(UIView, UInt32)] = []
 
     var onMenuTap: (() -> Void)?
-    /// Fired when the in-game clip button is tapped. An action trigger like the
-    /// Menu (not a game input); the pad's claimed finger is excluded the same way.
-    var onClipTap: (() -> Void)?
+    /// The fast-forward button was tapped (pressed and released before the
+    /// hold): toggle between the two speeds. An action trigger like the Menu
+    /// (not a game input); the pad's claimed finger never reaches it.
+    var onFastForwardTap: (() -> Void)?
+    /// The fast-forward button was held `fastForwardHoldDuration`: choose the
+    /// two speeds. The release that follows does not also toggle.
+    var onFastForwardHold: (() -> Void)?
+    static let fastForwardHoldDuration: TimeInterval = 0.5
+    /// The finger on the fast-forward button, its pending hold, and whether
+    /// that hold already fired (so the release does nothing).
+    private var fastForwardTouch: UITouch?
+    private var fastForwardHoldWork: DispatchWorkItem?
+    private var fastForwardHoldFired = false
 
     /// Subclass sets this to enable a mic/blow button (NDS only)
     var micButton: UIView?
@@ -275,7 +288,7 @@ class TouchControlsView: UIView {
         btnStart.accessibilityLabel = "Start button"
         btnSelect.accessibilityLabel = "Select button"
         btnMenu.accessibilityLabel = "Pause menu"
-        btnClip.accessibilityLabel = "Share clip"
+        btnClip.accessibilityLabel = NSLocalizedString("ff.button.a11y", comment: "")
 
         buttonMap = [
             (btnA, GBAInput.a.rawValue),
@@ -425,6 +438,7 @@ class TouchControlsView: UIView {
                     variant: DressVariant = .nostalgia) {
         dressed = on
         dressVariant = variant
+        dressSystem = system
         // GB/GBC wear the DMG palette; GBA + NDS recolor the same shapes to their own palettes;
         // the SNES has its own (light body, dark pad, four coloured faces).
         let kind: DressKind = TouchControlsView.dressKind(for: system)
@@ -446,6 +460,8 @@ class TouchControlsView: UIView {
         crossDPad?.dressVariant = variant; crossDPad?.dressKind = kind; crossDPad?.dressed = on
         crossDPad?.moulded = false
         joystickDPad?.dressVariant = variant; joystickDPad?.dressKind = kind; joystickDPad?.dressed = on
+        // A skin changed while the fast speed runs: the lit icon follows it.
+        applyFastForwardAccent()
     }
 
     /// Lay out every control from a resolved layout (normalized 0–1 positions),
@@ -579,6 +595,7 @@ class TouchControlsView: UIView {
     func applyResolvedScene(buttons: [ControlElement: PresetLayoutResolver.ResolvedControl],
                             useJoystick: Bool) {
         setUsesJoystick(useJoystick)
+        for b in [btnL, btnR] { b.cornerScale = 1 }
 
         NSLayoutConstraint.deactivate(constraints.filter { $0.firstItem is UIView })
         removeAllSubviewConstraints()
@@ -621,6 +638,19 @@ class TouchControlsView: UIView {
         }
     }
 
+    /// The iPhone Duo's adjusted page (`DuoAdjust`), drawn through
+    /// `applyResolvedScene` like a custom layout, keeps the BASE page's looks:
+    /// its small buttons place their dressed pills at the device's scale, as
+    /// `applyLayout` sets it. Called on the Duo only, after `applyResolvedScene`;
+    /// a custom layout never calls it and keeps its own look.
+    func applyDuoDressScale(_ deviceScale: CGFloat, shoulderCornerScale: CGFloat = 1) {
+        for (_, view) in allButtonViews() {
+            (view as? SmallButton)?.dressScale = deviceScale
+        }
+        // The page may round L and R less (`DuoDress.shoulderCornerScale`).
+        for b in [btnL, btnR] { b.cornerScale = shoulderCornerScale }
+    }
+
     /// Apply the built-in default layout for the current orientation/system, using
     /// the global (no-preset) opacity and scale. Reads the container from `bounds`,
     /// so the caller must size the view first.
@@ -635,6 +665,7 @@ class TouchControlsView: UIView {
                             safeLeftInset: CGFloat = 0, safeRightInset: CGFloat = 0,
                             family: LayoutFamily = .phone, controllerScreen: CGRect? = nil,
                             deviceSize: CGSize? = nil) {
+        for b in [btnL, btnR] { b.cornerScale = 1 }
         let isNDS = (system == .nds)
         var layout = ControlLayoutDefaults.defaultLayout(
             system: system, isLandscape: isLandscape, containerSize: bounds.size,
@@ -659,12 +690,9 @@ class TouchControlsView: UIView {
         let globals = Self.globalOpacityScale()
         // The built-in default layout uses the global Settings choices.
         let useJoystick = UserDefaults.standard.bool(forKey: "useJoystick")
-        // Clip-button visibility: global toggle, default ON. Custom presets are
-        // unaffected (each carries its own btnClip.isHidden, set in the editor).
-        let showClip = UserDefaults.standard.object(forKey: "showClipButton") as? Bool ?? true
-        if !showClip {
-            layout.buttons[ControlElement.btnClip.rawValue]?.isHidden = true
-        }
+        // The fast-forward button (CLIP's seat) always shows on the built-in
+        // layout since 1.3.6: the old "Clip button" setting hid a different
+        // feature, and is gone. Custom presets keep their own btnClip.isHidden.
         applyLayout(layout, isLandscape: isLandscape, isNDS: isNDS, system: system,
                     deviceScale: deviceScale, opacity: globals.opacity, scale: globals.scale,
                     useJoystick: useJoystick, wideSelectStart: system == .gba,
@@ -871,6 +899,7 @@ class TouchControlsView: UIView {
             if dpadTouch == nil, padClaims(point), !anotherControlClaims(point) {
                 dpadTouch = touch
             }
+            if touch !== dpadTouch, touch.view === self { beginFastForwardIfOnButton(touch, at: point) }
         }
         startLockTrackersIfNeeded(touches)
         startHoldTrackersIfNeeded(touches)
@@ -894,6 +923,7 @@ class TouchControlsView: UIView {
         for touch in touches {
             if touch === dpadTouch { dpadTouch = nil }
         }
+        endFastForward(touches, fire: true)
         finishLockTrackers(touches)
         finishHoldTrackers(touches)
         updateButtons(for: event)
@@ -907,9 +937,74 @@ class TouchControlsView: UIView {
         for touch in touches {
             if touch === dpadTouch { dpadTouch = nil }
         }
+        endFastForward(touches, fire: false)
         cancelLockTrackers(touches)
         finishHoldTrackers(touches)
         updateButtons(for: event)
+    }
+
+    // MARK: - Fast forward (tap toggles, hold chooses)
+
+    /// A finger came down on the fast-forward button: it presses, and the hold
+    /// is timed. One finger at a time; a second one on it is ignored.
+    private func beginFastForwardIfOnButton(_ touch: UITouch, at point: CGPoint) {
+        guard fastForwardTouch == nil, !btnClip.isHidden, btnClip.alpha > 0.01,
+              menuClipTapBox(btnClip).contains(convert(point, to: btnClip)) else { return }
+        fastForwardTouch = touch
+        fastForwardHoldFired = false
+        fireHaptic()
+        btnClip.isPressed = true
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.fastForwardTouch === touch else { return }
+            self.fastForwardHoldFired = true
+            self.btnClip.isPressed = false
+            self.fireHaptic()
+            self.onFastForwardHold?()
+        }
+        fastForwardHoldWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.fastForwardHoldDuration, execute: work)
+    }
+
+    /// The finger lifted (`fire`) or the touch was cancelled. A release before
+    /// the hold is the tap; a cancelled touch (a system gesture took it) does
+    /// nothing, like a button whose press was never completed.
+    private func endFastForward(_ touches: Set<UITouch>, fire: Bool) {
+        guard let touch = fastForwardTouch, touches.contains(touch) else { return }
+        fastForwardTouch = nil
+        fastForwardHoldWork?.cancel()
+        fastForwardHoldWork = nil
+        btnClip.isPressed = false
+        if fire && !fastForwardHoldFired { onFastForwardTap?() }
+        fastForwardHoldFired = false
+    }
+
+    /// Whether the fast-forward button shows as on (the fast speed is running).
+    /// The icon takes the accent while it is.
+    func setFastForwardActive(_ active: Bool) {
+        fastForwardActive = active
+        applyFastForwardAccent()
+    }
+
+    private var fastForwardActive = false
+    /// The console the dress was last set for, whose shell colours the lit icon.
+    private var dressSystem: PresetSystem = .gba
+
+    /// The lit icon (his call, 2026-12-08): the shell's colour on a dressed
+    /// console, so a Nostalgia GBA lights purple and a custom skin its own
+    /// shell; gold when undressed (Invisible, or a custom layout), where a
+    /// shell colour would have nothing to belong to and could vanish on the
+    /// game. The shell colour is moved toward white or black only as far as
+    /// it takes to read on the button's disc and to differ from the icon at
+    /// rest: on the 3DS, the PSP and some Retro Pal looks the disc IS the
+    /// shell colour, and on the GBA's Retro Pal the shell is the resting
+    /// icon's near-black, where the unchanged colour would show nothing.
+    private func applyFastForwardAccent() {
+        guard fastForwardActive else { btnClip.setIconAccent(nil); return }
+        guard dressed else {
+            btnClip.setIconAccent(UIColor(red: 1.0, green: 0.78, blue: 0.28, alpha: 1))
+            return
+        }
+        btnClip.setIconAccent(btnClip.readableIconAccent(from: dressVariant.bodyColor(for: dressSystem)))
     }
 
     // MARK: - Button-Lock Gesture (long-press to lock, tap to unlock)
@@ -1305,17 +1400,9 @@ class TouchControlsView: UIView {
                 }
             }
 
-            // Check clip button (action trigger like Menu, never a game input). The
-            // pad's claimed finger already `continue`d above, so sliding the D-pad
-            // finger here can't fire it. Skip when hidden (controller mode / preset).
-            if !btnClip.isHidden {
-                let clipLocal = convert(point, to: btnClip)
-                if menuClipTapBox(btnClip).contains(clipLocal) {
-                    if touch.phase == .began { fireHaptic() }
-                    btnClip.flashPress()
-                    onClipTap?()
-                }
-            }
+            // The fast-forward button (in CLIP's seat) is not tested here: it
+            // acts on release, or after a hold, through its own finger
+            // (`beginFastForwardIfOnButton`), never on every pass of this loop.
         }
 
         // Check mic/blow button (NDS only)
@@ -2889,6 +2976,12 @@ final class ShoulderButton: UIView, HighlightableButton {
     /// fifth more each side reached into it, so a tap at that screen's edge
     /// pressed a shoulder (audit, 2026-10-20). Set by `applyLayout`.
     var hitsAlongOnly = false
+    /// The corner radius against its usual one (the iPhone Duo's page, 2026-12-04:
+    /// halved on some consoles on its side). 1 everywhere else; reset by every
+    /// layout (`TouchControlsView.applyDefaultLayout`, `applyResolvedScene`).
+    var cornerScale: CGFloat = 1 {
+        didSet { guard cornerScale != oldValue else { return }; setNeedsLayout() }
+    }
     /// How far, as a fraction of its height, such a bar's touch box grows
     /// along it: less than half the gap to the bar stacked with it
     /// (`TouchControlsView.touchHits`).
@@ -3095,11 +3188,11 @@ final class ShoulderButton: UIView, HighlightableButton {
         // of its own cross has at the outside, which is a small fixed radius
         // rather than half the bar's height. A capsule here read as a trigger
         // from a later console.
-        let radius = dressed
+        let radius = (dressed
             ? (dressKind == .ps1 ? ShoulderButton.ps1Corner
                : dressKind == .nds ? min(bounds.width, bounds.height) * ShoulderButton.ndsCornerFactor
                                    : min(bounds.height * 0.5, bounds.width * 0.5))
-            : 8
+            : 8) * cornerScale
         layer.cornerRadius = radius
         // Flush with the phone's edge (the 3DS upright): only the inner corners
         // are round, and one shape serves every layer that follows it.
@@ -3133,13 +3226,17 @@ final class ShoulderButton: UIView, HighlightableButton {
 
 /// A control set against one of the phone's edges (`ShoulderButton.flushEdge`,
 /// `SmallButton.flushEdge`): the corners on that side square, the others round.
+/// `.top`: set against what stands above it, rounded only at its two bottom
+/// corners (the 3DS's bars glued under its screens on the iPhone Duo on its
+/// side, his note of 2026-11-30, `DuoDress.ctrShouldersUnderScreens`).
 enum FlushEdge {
-    case none, left, right
+    case none, left, right, top
     var roundedCorners: UIRectCorner {
         switch self {
         case .none: return .allCorners
         case .left: return [.topRight, .bottomRight]
         case .right: return [.topLeft, .bottomLeft]
+        case .top: return [.bottomLeft, .bottomRight]
         }
     }
     var maskedCorners: CACornerMask {
@@ -3147,6 +3244,7 @@ enum FlushEdge {
         case .none: return [.layerMinXMinYCorner, .layerMaxXMinYCorner, .layerMinXMaxYCorner, .layerMaxXMaxYCorner]
         case .left: return [.layerMaxXMinYCorner, .layerMaxXMaxYCorner]
         case .right: return [.layerMinXMinYCorner, .layerMinXMaxYCorner]
+        case .top: return [.layerMinXMaxYCorner, .layerMaxXMaxYCorner]
         }
     }
 }
@@ -3696,11 +3794,9 @@ final class SmallButton: UIView, HighlightableButton {
             // Not the Mega Drive's Retro Pal glyph: that one is the X Y Z grey,
             // flat (asked 2026-10-08), and the catch below re-tinted it light,
             // which is why the first try left it looking unchanged.
-            let mdFlatGlyph = dressKind == .md && dressVariant == .retroPal
-            // Not the PSP's Retro Pal: its glyph is printed flat in the faces'
-            // grey (`circleIconC`), not carved.
-            let engraved = ((dressKind == .ps1 && !dressVariant.isPSPGlass) || dressKind == .n64
-                            || (dressKind == .md && dressVariant.md.incisedLabels && !mdFlatGlyph))
+            // Not the PSP's Retro Pal either: its glyph is printed flat in the
+            // faces' grey (`circleIconC`), not carved (`circleGlyphIsEngraved`).
+            let engraved = circleGlyphIsEngraved
             iconHighlight?.isHidden = true
             iconShadow?.isHidden = !engraved
             if engraved {
@@ -3724,6 +3820,67 @@ final class SmallButton: UIView, HighlightableButton {
             iconHighlight?.isHidden = true
             iconShadow?.isHidden = true
         }
+        if let iconAccent { iconView?.tintColor = iconAccent }
+    }
+
+    /// Whether the MENU / CLIP glyph is CUT INTO its disc (`.circle`): the
+    /// PlayStation's (not the PSP's Retro Pal, printed flat), the Nintendo
+    /// 64's, the Mega Drive's with set-in labels (not its Retro Pal, whose
+    /// glyph is the X Y Z grey, flat).
+    private var circleGlyphIsEngraved: Bool {
+        let mdFlatGlyph = dressKind == .md && dressVariant == .retroPal
+        return (dressKind == .ps1 && !dressVariant.isPSPGlass) || dressKind == .n64
+            || (dressKind == .md && dressVariant.md.incisedLabels && !mdFlatGlyph)
+    }
+
+    /// The glyph's colour at rest on its disc, as `applyResting` tints it.
+    private var restingCircleGlyph: UIColor {
+        circleGlyphIsEngraved ? ps1EngravedCatch : circleIconC
+    }
+
+    /// `color` (a shell colour) as the lit icon of this button: unchanged when
+    /// it reads on the disc (contrast 2.5:1) and differs from the icon at rest
+    /// (1.6:1), else moved toward white or black in 5 % steps, the nearer one
+    /// first, until it does. Only the dressed disc is measured; undressed,
+    /// the caller lights the icon gold.
+    func readableIconAccent(from color: UIColor) -> UIColor {
+        let disc = circleBgColor, resting = restingCircleGlyph
+        func fits(_ c: UIColor) -> Bool {
+            Self.contrast(c, disc) >= 2.5 && Self.contrast(c, resting) >= 1.6
+        }
+        for step in 0...20 {
+            let t = CGFloat(step) * 0.05
+            for target in [UIColor.white, UIColor.black] {
+                let c = color.rpMixed(with: target, t)
+                if fits(c) { return c }
+            }
+        }
+        // No shade of it reads (a disc and a resting icon at the two ends):
+        // the icon's own opposite, which is what the disc is drawn to carry.
+        return disc.rpIsLight ? .black : .white
+    }
+
+    /// WCAG contrast ratio of two opaque colours (1 to 21).
+    private static func contrast(_ a: UIColor, _ b: UIColor) -> CGFloat {
+        func luminance(_ c: UIColor) -> CGFloat {
+            var r: CGFloat = 0, g: CGFloat = 0, bl: CGFloat = 0, al: CGFloat = 0
+            c.getRed(&r, green: &g, blue: &bl, alpha: &al)
+            func lin(_ v: CGFloat) -> CGFloat {
+                v <= 0.03928 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4)
+            }
+            return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(bl)
+        }
+        let la = luminance(a), lb = luminance(b)
+        return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+    }
+
+    /// A colour the icon takes over the dress's own while set (the fast-forward
+    /// button, lit while the fast speed runs); nil gives the dress its colour back.
+    private var iconAccent: UIColor?
+    func setIconAccent(_ color: UIColor?) {
+        guard color != iconAccent else { return }
+        iconAccent = color
+        applyResting()
     }
 
     override func layoutSubviews() {

@@ -251,13 +251,31 @@ enum PresetLayoutResolver {
     /// byte-for-byte what the app renders today — that identity is what the
     /// regression test locks, and it is why enabling the feature cannot affect
     /// anyone who never customises it.
+    /// `duo`: the iPhone Duo's screen the window is on, nil on every other device.
+    /// On the Duo the defaults are its own controller page
+    /// (`DuoAdjust.controllerGeometry`), and MENU, left where it falls, is a
+    /// floating button at 0.7 over a picture (2026-12-05).
+    ///
+    /// On a Duo screen its own layout when it has one (`DuoScreenLayouts`), over
+    /// the Duo's page. A shared layout made before 1.3.6 and not yet copied to
+    /// this screen resolves exactly as it did then, on the shared engine's
+    /// geometry, until the editor makes this screen's copy.
     static func resolveController(layout: ControllerLayout, system: PresetSystem,
                                   isLandscape: Bool, viewSize: CGSize,
-                                  safeInsets: UIEdgeInsets) -> ResolvedScene {
-        let stored = layout.layout(isLandscape: isLandscape)
-        let defaults = defaultGeometry(system: system, isLandscape: isLandscape,
-                                       viewSize: viewSize, safeInsets: safeInsets,
-                                       controllerConnected: true)
+                                  safeInsets: UIEdgeInsets, duo screen: DuoScreen? = nil) -> ResolvedScene {
+        var duo = screen
+        let stored: OrientationLayout
+        if let screen, let own = layout.duoLayout(isLandscape: isLandscape, screen: screen) {
+            stored = own
+        } else {
+            stored = layout.layout(isLandscape: isLandscape)
+            duo = nil
+        }
+        let defaults = duo != nil
+            ? DuoAdjust.controllerGeometry(system: system, screen: duo!, windowSize: viewSize, insets: safeInsets)
+            : defaultGeometry(system: system, isLandscape: isLandscape,
+                              viewSize: viewSize, safeInsets: safeInsets,
+                              controllerConnected: true)
 
         var screens: [ScreenComponent: ResolvedScreen] = [:]
         for component in ScreenComponent.components(for: system) {
@@ -311,9 +329,18 @@ enum PresetLayoutResolver {
             } else {
                 center = def.center
             }
+            // On the Duo, a MENU the player never set takes 0.7 when it stands on a
+            // picture (a floating button there), 1 elsewhere.
+            var defaultOpacity: CGFloat = 1
+            if duo != nil {
+                let menuRect = rect(center: center, size: rendered)
+                if screens.values.contains(where: { $0.frame.intersects(menuRect) }) {
+                    defaultOpacity = DuoAdjust.controllerOverPictureOpacity
+                }
+            }
             buttons[element] = ResolvedControl(
                 center: center, baseSize: baseSize, scale: scale,
-                opacity: clamp(stored2?.opacity ?? 1, minOpacity, maxOpacity),
+                opacity: clamp(stored2?.opacity ?? defaultOpacity, minOpacity, maxOpacity),
                 isHidden: false)
         }
         return ResolvedScene(screens: screens, buttons: buttons, useJoystick: false)
@@ -334,13 +361,16 @@ enum PresetLayoutResolver {
     static func seededControllerLayout(system: PresetSystem,
                                        portraitSize: CGSize, portraitInsets: UIEdgeInsets,
                                        landscapeSize: CGSize,
-                                       landscapeInsets: UIEdgeInsets) -> ControllerLayout {
+                                       landscapeInsets: UIEdgeInsets,
+                                       duo: DuoScreen? = nil) -> ControllerLayout {
         func orientation(_ isLandscape: Bool) -> OrientationLayout {
             let viewSize = isLandscape ? landscapeSize : portraitSize
             let safeInsets = isLandscape ? landscapeInsets : portraitInsets
-            let d = defaultGeometry(system: system, isLandscape: isLandscape,
-                                    viewSize: viewSize, safeInsets: safeInsets,
-                                    controllerConnected: true)
+            let d = duo != nil
+                ? DuoAdjust.controllerGeometry(system: system, screen: duo!, windowSize: viewSize, insets: safeInsets)
+                : defaultGeometry(system: system, isLandscape: isLandscape,
+                                  viewSize: viewSize, safeInsets: safeInsets,
+                                  controllerConnected: true)
             var screens: [String: ScreenLayout] = [:]
             for c in ScreenComponent.components(for: system) {
                 guard let r = d.screens[c] else { continue }
@@ -358,6 +388,15 @@ enum PresetLayoutResolver {
             return OrientationLayout(buttons: buttons, screens: screens,
                                      space: OrientationLayout.fullViewSpace)
         }
+        // On a Duo screen the seeds are measured on the Duo's controller page, so
+        // they are that screen's own layouts (`DuoScreenLayouts`): stored as the
+        // shared pair they would be read on the shared engine's geometry.
+        if let duo {
+            var layout = ControllerLayout()
+            layout.duo.setLayout(orientation(false), screen: duo, isLandscape: false)
+            layout.duo.setLayout(orientation(true), screen: duo, isLandscape: true)
+            return layout
+        }
         return ControllerLayout(portrait: orientation(false), landscape: orientation(true))
     }
 
@@ -365,8 +404,19 @@ enum PresetLayoutResolver {
 
     /// Resolves the preset's layout for one orientation into absolute view-space
     /// frames for every screen and control of `system`.
+    ///
+    /// `duo`: the iPhone Duo's screen the window is on, nil on every other
+    /// device (which resolve exactly as before). On a Duo screen with a layout
+    /// of its own (`ControlPreset.duoLayout`), the defaults under it are the
+    /// Duo's page (`resolveOnDuoPage`); a Duo screen still reading a shared
+    /// layout made before 1.3.6 resolves it as it always did.
     static func resolve(preset: ControlPreset, system: PresetSystem, isLandscape: Bool,
-                        viewSize: CGSize, safeInsets: UIEdgeInsets) -> ResolvedScene {
+                        viewSize: CGSize, safeInsets: UIEdgeInsets,
+                        duo: DuoScreen? = nil) -> ResolvedScene {
+        if let duo, let own = preset.duoLayout(isLandscape: isLandscape, screen: duo) {
+            return resolveOnDuoPage(layout: own, preset: preset, system: system,
+                                    viewSize: viewSize, safeInsets: safeInsets, screen: duo)
+        }
         let layout = isLandscape ? preset.landscape : preset.portrait
         let k = EmulatorLayoutGeometry.deviceScale(for: viewSize)
         let isNDS = (system == .nds)
@@ -412,9 +462,10 @@ enum PresetLayoutResolver {
                     // on-screen (the scaled frame slides along the edges). The
                     // base size carries the default-layout polish, symmetric
                     // at the stored center.
-                    let polishedBase = presetBaseSize(element: element, system: system,
-                                                      isLandscape: isLandscape, deviceScale: k,
-                                                      viewSize: viewSize, safeInsets: safeInsets)
+                    let polishedBase = turned(presetBaseSize(element: element, system: system,
+                                                             isLandscape: isLandscape, deviceScale: k,
+                                                             viewSize: viewSize, safeInsets: safeInsets),
+                                              stored, element: element, system: system)
                     let scaledSize = CGSize(width: polishedBase.width * scale,
                                             height: polishedBase.height * scale)
                     resolved = ResolvedControl(
@@ -466,6 +517,171 @@ enum PresetLayoutResolver {
         }
 
         return ResolvedScene(screens: screens, buttons: buttons, useJoystick: preset.useJoystick)
+    }
+
+    // MARK: - The iPhone Duo (1.3.6, the 2026-12-05 audit)
+
+    /// The iPhone Duo's touch page as the defaults of a custom layout: the
+    /// page the game draws there with no layout (`DuoAdjust.page`, his
+    /// validated notes; the base page as drawn, `DuoAdjust.base`, for a console
+    /// with none), every control at the size it is DRAWN at. So an untouched
+    /// component sits where the player saw it in game, and the editor opens on
+    /// that page. `controlsFrame` is the whole view: a Duo screen's own layout
+    /// is always stored in full-view space.
+    static func duoTouchDefaults(system: PresetSystem, screen: DuoScreen,
+                                 viewSize: CGSize, safeInsets: UIEdgeInsets) -> DefaultGeometry {
+        let base = DuoAdjust.base(system: system, windowSize: viewSize, insets: safeInsets)
+        let page = DuoAdjust.page(system: system, screen: screen, windowSize: viewSize, insets: safeInsets)
+        let screens = page?.screens ?? base.screens
+        var controls = base.controls
+        for (element, frame) in page?.controls ?? [:] { controls[element] = frame }
+        var buttons: [ControlElement: (center: CGPoint, baseSize: CGSize)] = [:]
+        for (element, frame) in controls {
+            buttons[element] = (CGPoint(x: frame.midX, y: frame.midY), frame.size)
+        }
+        return DefaultGeometry(screens: screens, controlsFrame: CGRect(origin: .zero, size: viewSize),
+                               buttons: buttons)
+    }
+
+    /// A Duo screen's own layout over the Duo's page (`duoTouchDefaults`). The
+    /// same rules as `resolve` in full-view space (containment, the preset's
+    /// legacy globals for what a component does not carry, MENU and CLIP never
+    /// hidden), with one difference: a stored control's base size is the one
+    /// it carries (`ButtonLayout.baseWidth`), else the page's, so moving a
+    /// control never resizes it.
+    static func resolveOnDuoPage(layout: OrientationLayout, preset: ControlPreset,
+                                 system: PresetSystem, viewSize: CGSize,
+                                 safeInsets: UIEdgeInsets, screen: DuoScreen) -> ResolvedScene {
+        let isLandscape = viewSize.width > viewSize.height
+        let k = EmulatorLayoutGeometry.deviceScale(for: viewSize)
+        let defaults = duoTouchDefaults(system: system, screen: screen, viewSize: viewSize,
+                                        safeInsets: safeInsets)
+
+        var screens: [ScreenComponent: ResolvedScreen] = [:]
+        for component in ScreenComponent.components(for: system) {
+            guard let defaultRect = defaults.screens[component] else { continue }
+            if let stored = layout.screens[component.rawValue] {
+                let scale = clamp(stored.scale, minScreenScale,
+                                  maxFittingScreenScale(defaultSize: defaultRect.size,
+                                                        viewSize: viewSize))
+                let size = CGSize(width: defaultRect.width * scale, height: defaultRect.height * scale)
+                let center = clampedCenter(CGPoint(x: stored.centerX * viewSize.width,
+                                                   y: stored.centerY * viewSize.height),
+                                           size: size, viewSize: viewSize)
+                screens[component] = ResolvedScreen(frame: rect(center: center, size: size),
+                                                    opacity: clamp(stored.opacity, minOpacity, maxOpacity))
+            } else {
+                screens[component] = ResolvedScreen(frame: defaultRect, opacity: 1)
+            }
+        }
+
+        var buttons: [ControlElement: ResolvedControl] = [:]
+        for element in ControlElement.elements(for: system) {
+            let page = defaults.buttons[element]
+            if let stored = layout.buttons[element.rawValue] {
+                let baseSize = turned(stored.baseSize(deviceScale: k) ?? page?.baseSize
+                    ?? presetBaseSize(element: element, system: system, isLandscape: isLandscape,
+                                      deviceScale: k, viewSize: viewSize, safeInsets: safeInsets),
+                                      stored, element: element, system: system)
+                let scale = clamp(stored.scale ?? preset.scale, minControlScale, maxControlScale)
+                let scaledSize = CGSize(width: baseSize.width * scale, height: baseSize.height * scale)
+                buttons[element] = ResolvedControl(
+                    center: clampedCenter(CGPoint(x: stored.centerX * viewSize.width,
+                                                  y: stored.centerY * viewSize.height),
+                                          size: scaledSize, viewSize: viewSize),
+                    baseSize: baseSize,
+                    scale: scale,
+                    opacity: clamp(stored.opacity ?? legacyAlpha(preset.opacity, element: element),
+                                   minOpacity, maxOpacity),
+                    isHidden: hidden(stored.isHidden, element: element))
+            } else if let page {
+                buttons[element] = ResolvedControl(
+                    center: page.center,
+                    baseSize: page.baseSize,
+                    scale: clamp(preset.scale, minControlScale, maxControlScale),
+                    opacity: clamp(legacyAlpha(preset.opacity, element: element),
+                                   minOpacity, maxOpacity),
+                    isHidden: false)
+            }
+        }
+        return ResolvedScene(screens: screens, buttons: buttons, useJoystick: preset.useJoystick)
+    }
+
+    /// A Duo screen's own copy of a SHARED layout made before 1.3.6, exactly
+    /// as the game draws the shared one on that window today: every screen and
+    /// every control where it stands, at its drawn size (each control carries
+    /// its base size, each screen its scale against the Duo page's screen). The
+    /// editor makes it the first time it opens on that screen in that
+    /// orientation (`ControlPreset.duoLayout` is nil there), so opening the
+    /// editor moves nothing, and every edit after it stays on this screen.
+    static func duoOwnLayout(convertingSharedOf preset: ControlPreset, system: PresetSystem,
+                             isLandscape: Bool, viewSize: CGSize, safeInsets: UIEdgeInsets,
+                             screen: DuoScreen) -> OrientationLayout {
+        let w = viewSize.width, h = viewSize.height
+        guard w > 0, h > 0 else { return OrientationLayout() }
+        let k = EmulatorLayoutGeometry.deviceScale(for: viewSize)
+        let drawn = resolve(preset: preset, system: system, isLandscape: isLandscape,
+                            viewSize: viewSize, safeInsets: safeInsets)
+        let defaults = duoTouchDefaults(system: system, screen: screen, viewSize: viewSize,
+                                        safeInsets: safeInsets)
+        var layout = OrientationLayout(space: OrientationLayout.fullViewSpace)
+        for (component, s) in drawn.screens {
+            guard let d = defaults.screens[component], d.width > 0 else { continue }
+            layout.screens[component.rawValue] = ScreenLayout(
+                centerX: s.frame.midX / w, centerY: s.frame.midY / h,
+                scale: s.frame.width / d.width, opacity: s.opacity)
+        }
+        let shared = isLandscape ? preset.landscape : preset.portrait
+        for (element, c) in drawn.buttons {
+            // A bar stood on end keeps its turn, and its base is stored lying
+            // flat (the turn is applied on reading, `turned`), so the swap,
+            // which undoes itself, is applied once more here.
+            let turns = shared.buttons[element.rawValue]?.quarterTurns
+            let base = turned(c.baseSize, ButtonLayout(centerX: 0, centerY: 0, quarterTurns: turns),
+                              element: element, system: system)
+            layout.buttons[element.rawValue] = ButtonLayout(
+                centerX: c.center.x / w, centerY: c.center.y / h,
+                isHidden: c.isHidden, scale: c.scale, opacity: c.opacity,
+                baseWidth: base.width / k, baseHeight: base.height / k,
+                quarterTurns: turns)
+        }
+        return layout
+    }
+
+    /// A Duo screen's own copy of a SHARED controller layout made before
+    /// 1.3.6, as the game draws it on that window today (`resolveController`
+    /// reads it on the shared engine's geometry there): each screen where it
+    /// stands, its scale now against the Duo controller page's screen; MENU
+    /// where it stands, at its scale. Opacities are copied as stored (one never
+    /// set stays unset, so MENU takes the Duo's rule). Made by the controller
+    /// layout editor the first time it opens on that screen in that orientation.
+    static func duoOwnControllerLayout(convertingSharedOf layout: ControllerLayout,
+                                       system: PresetSystem, isLandscape: Bool,
+                                       viewSize: CGSize, safeInsets: UIEdgeInsets,
+                                       screen: DuoScreen) -> OrientationLayout {
+        let w = viewSize.width, h = viewSize.height
+        guard w > 0, h > 0 else { return OrientationLayout() }
+        let shared = layout.layout(isLandscape: isLandscape)
+        let drawn = resolveController(layout: layout, system: system, isLandscape: isLandscape,
+                                      viewSize: viewSize, safeInsets: safeInsets)
+        let defaults = DuoAdjust.controllerGeometry(system: system, screen: screen,
+                                                    windowSize: viewSize, insets: safeInsets)
+        var own = OrientationLayout(space: OrientationLayout.fullViewSpace)
+        for (component, s) in drawn.screens {
+            guard let d = defaults.screens[component], d.width > 0 else { continue }
+            own.screens[component.rawValue] = ScreenLayout(
+                centerX: s.frame.midX / w, centerY: s.frame.midY / h,
+                scale: s.frame.width / d.width,
+                opacity: shared.screens[component.rawValue]?.opacity ?? 1)
+        }
+        let element = ControllerLayout.element
+        if let menu = drawn.buttons[element] {
+            own.buttons[element.rawValue] = ButtonLayout(
+                centerX: menu.center.x / w, centerY: menu.center.y / h,
+                isHidden: false, scale: menu.scale,
+                opacity: shared.buttons[element.rawValue]?.opacity)
+        }
+        return own
     }
 
     // MARK: - Default geometry (shared by resolve fallbacks, seeding, and reset)
@@ -698,6 +914,16 @@ enum PresetLayoutResolver {
         // `CTRPictureHeight` in CTRBridge, and if one moves they both move.
         case .n3ds: return 400.0 / 480.0
         }
+    }
+
+    /// A bar the player stood on end (`ButtonLayout.quarterTurns`, his ask of
+    /// 2026-12-10): its width and height swap, so the drawn shape AND the
+    /// touch box (both the view's bounds) turn together. Only for a control
+    /// that can turn (`ControlElement.canTurn`); the label is not turned.
+    static func turned(_ size: CGSize, _ stored: ButtonLayout, element: ControlElement,
+                       system: PresetSystem) -> CGSize {
+        guard stored.isTurned, element.canTurn(on: system) else { return size }
+        return CGSize(width: size.height, height: size.width)
     }
 
     /// Menu and Clip are action triggers (pause / share), not game inputs: they

@@ -50,6 +50,15 @@ final class EmulatorViewController: UIViewController, TouchControlsDelegate, Ove
     private let consoleSkin = ConsoleSkinView()
     private let controls: TouchControlsView
     private let overlay = OverlayMenuView()
+    /// The pause menu's four edges, kept so the iPhone Duo can confine it to
+    /// one half of the folded screen (`applyDuoOverlayFrame`). Everywhere else
+    /// they pin it to the whole view, as they always did.
+    private var overlayConstraints: [NSLayoutConstraint] = []
+    /// The iPhone Duo, read from this view's window (`DuoWindowReader`). Its
+    /// context is nil on every other iPhone and iPad, and every Duo line in
+    /// this controller is gated on it.
+    private let duoReader = DuoWindowReader()
+    private var duoContext: DuoContext? { duoReader.context }
     /// Rolling recorder for the shareable gameplay clip (1.1). Owned here; the
     /// metal view holds a weak ref and feeds it frames during play.
     private let clipRecorder = GameplayClipRecorder()
@@ -132,6 +141,28 @@ final class EmulatorViewController: UIViewController, TouchControlsDelegate, Ove
     /// tester's device is traceable via Console / sysdiagnose even in Release.
     private static let romLoadLog = Logger(subsystem: "com.retropal", category: "rom-load")
 
+    /// The speed just set by the shell's fast-forward button (`showSpeedBadge`).
+    private let speedBadge: UILabel = {
+        let label = UILabel()
+        label.textColor = .white
+        label.textAlignment = .center
+        label.font = .systemFont(ofSize: 15, weight: .semibold)
+        label.backgroundColor = UIColor.black.withAlphaComponent(0.6)
+        label.layer.masksToBounds = true
+        label.alpha = 0
+        label.numberOfLines = 2
+        label.adjustsFontSizeToFitWidth = false
+        label.isUserInteractionEnabled = false
+        return label
+    }()
+    private var speedBadgeHide: DispatchWorkItem?
+    /// Holds the editor's delegate while the pause menu's editor is open (the
+    /// editor keeps it weak).
+    private var inGameEditorRelay: InGameEditorRelay?
+    /// The shell button's fast speed muted the sound (so its normal speed
+    /// gives it back); a mute the player chose is never undone.
+    private var ffToggleDidMute = false
+
     private let statusLabel: UILabel = {
         let label = UILabel()
         label.textColor = .white
@@ -210,14 +241,11 @@ final class EmulatorViewController: UIViewController, TouchControlsDelegate, Ove
             self.touchSticks = (value, .zero)
             self.sendSticks(port: self.touchPlayer)
         }
-        // In-game clip control: same flow as the pause menu's Clip button, one tap.
-        // Guard re-entry. the touch handler can fire repeatedly while a finger rests
-        // on the button, and presenting twice would stack/​warn.
-        controls.onClipTap = { [weak self] in
-            guard let self, self.presentedViewController == nil,
-                  self.shareModel?.card == nil, self.overlay.isHidden else { return }
-            self.presentClipCard(pauseAndResume: true)
-        }
+        // The shell's fast-forward button (1.3.6, in CLIP's seat; clip is in
+        // the pause menu): a tap toggles between the two speeds, a hold
+        // chooses them. It fires once per press (on release, or at the hold).
+        controls.onFastForwardTap = { [weak self] in self?.toggleFastForward() }
+        controls.onFastForwardHold = { [weak self] in self?.presentFastForwardPicker() }
         view.addSubview(controls)
 
         // NDS touch screen overlay (placed over the bottom screen area)
@@ -272,6 +300,7 @@ final class EmulatorViewController: UIViewController, TouchControlsDelegate, Ove
 
         // Status label
         view.addSubview(statusLabel)
+        view.addSubview(speedBadge)
 
         NSLayoutConstraint.activate([
             statusLabel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
@@ -279,12 +308,17 @@ final class EmulatorViewController: UIViewController, TouchControlsDelegate, Ove
             statusLabel.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20),
             statusLabel.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -20),
 
-            // Overlay covers full screen
+        ])
+        // Overlay covers full screen (one half of it on a folded iPhone Duo,
+        // `applyDuoOverlayFrame`).
+        overlayConstraints = [
             overlay.topAnchor.constraint(equalTo: view.topAnchor),
             overlay.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             overlay.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             overlay.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-        ])
+        ]
+        NSLayoutConstraint.activate(overlayConstraints)
+        duoReader.onChange = { [weak self] _ in self?.duoContextDidChange() }
 
         registerLifecycleObservers()
 
@@ -748,7 +782,53 @@ final class EmulatorViewController: UIViewController, TouchControlsDelegate, Ove
         // full scene re-resolve plus fifty constraints torn down and rebuilt. So this entry
         // point does the work only when its inputs actually changed; every DELIBERATE caller
         // (skin change, controller connect, game start) still forces a full pass.
+        // The iPhone Duo first: the window may have just moved to the other
+        // screen (`duoContextDidChange` relays out on its own when it did).
+        duoReader.attach(to: view)
         layoutGameView(force: false)
+    }
+
+    /// The iPhone Duo's screen, pose or fold changed: lay the game out again,
+    /// put the pause menu on its half, and re-read the status bar decision,
+    /// which depends on the screen. Never called off a Duo.
+    private func duoContextDidChange() {
+        deviceReservesTopBand = nil
+        applyDuoOverlayFrame()
+        layoutGameView(force: true)
+        updateSystemChrome(isPortrait: expectedPortrait())
+    }
+
+    /// The pause menu on the whole view, or on one half of a folded Duo: the
+    /// half below the fold in laptop pose (where the hands are), the trailing
+    /// half in book pose. The menu lays itself out from its own bounds, so a
+    /// half-window menu is simply its phone layout.
+    private func applyDuoOverlayFrame() {
+        NSLayoutConstraint.deactivate(overlayConstraints)
+        let size = view.bounds.size
+        var frame: CGRect?
+        if let duo = duoContext {
+            switch duo.pose {
+            case .laptop: frame = duo.laptopMenuFrame(in: size)
+            case .book: frame = duo.bookMenuFrame(in: size)
+            case .closed, .flat: frame = nil
+            }
+        }
+        if let frame, frame.width > 0, frame.height > 0 {
+            overlayConstraints = [
+                overlay.topAnchor.constraint(equalTo: view.topAnchor, constant: frame.minY),
+                overlay.heightAnchor.constraint(equalToConstant: frame.height),
+                overlay.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: frame.minX),
+                overlay.widthAnchor.constraint(equalToConstant: frame.width),
+            ]
+        } else {
+            overlayConstraints = [
+                overlay.topAnchor.constraint(equalTo: view.topAnchor),
+                overlay.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+                overlay.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+                overlay.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            ]
+        }
+        NSLayoutConstraint.activate(overlayConstraints)
     }
 
     /// Everything `layoutGameView` reads to decide the geometry. Same values in, same frames out,
@@ -761,6 +841,9 @@ final class EmulatorViewController: UIViewController, TouchControlsDelegate, Ove
         let controllerConnected: Bool
         let gameAspect: CGFloat
         let hasTouchScreen: Bool
+        /// The iPhone Duo's screen, pose and fold: a fold changes the layout
+        /// without changing the window's size. nil everywhere else.
+        let duo: DuoContext?
     }
     private var lastGameLayoutKey: GameLayoutKey?
 
@@ -798,15 +881,25 @@ final class EmulatorViewController: UIViewController, TouchControlsDelegate, Ove
             deviceReservesTopBand = window.safeAreaInsets.bottom > 0
         }
         let hidden = !(isPortrait && (deviceReservesTopBand ?? false))
-        guard hidden != chromeHidden else { return }
+        // The iPhone Duo hides the status bar in game on both screens (his ask,
+        // 2026-12-02: no Wi-Fi or network icons in game; iOS hides the bar
+        // whole or not at all). The home indicator keeps the rule above.
+        let barHidden = hidden || duoContext != nil
+        guard hidden != chromeHidden || barHidden != statusBarHiddenInGame else { return }
         chromeHidden = hidden
+        statusBarHiddenInGame = barHidden
         setNeedsStatusBarAppearanceUpdate()
         setNeedsUpdateOfHomeIndicatorAutoHidden()
     }
+    /// The status bar's own decision: `chromeHidden`, and always on the iPhone Duo.
+    private var statusBarHiddenInGame = true
 
     /// The orientation the game will settle into: the locked mode, or the live
     /// device orientation in auto.
     private func expectedPortrait() -> Bool {
+        // The Duo's inner screen ignores the app's orientations, so a locked
+        // game is not rotated there: the window's real shape decides.
+        if duoContext?.screen == .inner { return view.bounds.height >= view.bounds.width }
         switch currentOrientationMode {
         case .portrait: return true
         case .landscape: return false
@@ -828,7 +921,7 @@ final class EmulatorViewController: UIViewController, TouchControlsDelegate, Ove
         })
     }
 
-    override var prefersStatusBarHidden: Bool { chromeHidden }
+    override var prefersStatusBarHidden: Bool { statusBarHiddenInGame }
     // White status bar text/icons: the band behind it (above the game screen) is the
     // black view background.
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
@@ -895,6 +988,7 @@ final class EmulatorViewController: UIViewController, TouchControlsDelegate, Ove
         overlay.setSoundEnabled(!session.isAudioMuted)
         overlay.setButtonLockEnabled(controls.buttonLockEnabled)
         overlay.setOrientationMode(currentOrientationMode)
+        overlay.setShowsOrientationRow(duoContext?.screen != .inner)
         // The rewind button's long-press depths, read HERE rather than held:
         // both bounds move while the game is played, so a menu built once at
         // launch would offer thirty seconds to a player who has played four.
@@ -969,6 +1063,123 @@ final class EmulatorViewController: UIViewController, TouchControlsDelegate, Ove
         releaseHeldKeys()
     }
 
+    // MARK: - Fast forward on the shell
+
+    /// One tap on the shell's button: to the fast speed, or back to normal.
+    private func toggleFastForward() {
+        guard presentedViewController == nil, shareModel?.card == nil, overlay.isHidden,
+              ffHoldPriorSpeed == nil, !isBooting else { return }
+        let isPro = UserDefaults.standard.bool(forKey: "isPro")
+        let target = FastForwardSpeeds.toggled(from: currentSpeed, isPro: isPro)
+        let wasMuted = session.isAudioMuted
+        overlayDidSelectSpeed(target)
+        overlay.setCurrentSpeed(target)
+        // A toggle is pressed many times a session: the sound its fast speed
+        // muted (above 2x, `overlayDidSelectSpeed`) comes back with the
+        // normal speed, as the controller hold gives it back on release. A
+        // mute the player chose is left alone.
+        if !wasMuted && session.isAudioMuted { ffToggleDidMute = true }
+        if target <= 2.0 && ffToggleDidMute {
+            ffToggleDidMute = false
+            if session.isAudioMuted {
+                setAudioMuted(false)
+                overlay.setSoundEnabled(true)
+            }
+        }
+        // The existing speed signal, its `method` telling the shell button
+        // apart (a value, not a new signal: the signal set stays as it is).
+        Analytics.signalOnce("speed_changed", ["speed": String(target), "method": "shell"])
+        // The first three taps also say the speeds can be chosen (by holding).
+        let shown = UserDefaults.standard.integer(forKey: FastForwardSpeeds.hintCountKey)
+        let label = FastForwardSpeeds.label(target)
+        if shown < FastForwardSpeeds.hintTaps {
+            UserDefaults.standard.set(shown + 1, forKey: FastForwardSpeeds.hintCountKey)
+            showSpeedBadge(String(format: NSLocalizedString("ff.toast.hint", comment: ""), label), for: 2.6)
+        } else {
+            showSpeedBadge(label, for: 1.1)
+        }
+    }
+
+    /// Lights the shell's button while the speed is the pair's fast one.
+    private func refreshFastForwardLight() {
+        let pair = FastForwardSpeeds.pair(isPro: UserDefaults.standard.bool(forKey: "isPro"))
+        controls.setFastForwardActive(currentSpeed == pair.fast)
+    }
+
+    /// The speed just set, for a moment, at the top of the game: a jump from
+    /// 1x to 1.5x is easy to miss, and a button that seems to do nothing gets
+    /// pressed again (which turns it back off).
+    private func showSpeedBadge(_ text: String, for seconds: TimeInterval) {
+        speedBadge.text = text
+        speedBadge.sizeToFit()
+        let w = speedBadge.bounds.width + 28, h = max(32, speedBadge.bounds.height + 14)
+        let maxW = view.bounds.width - 32
+        speedBadge.frame = CGRect(x: (view.bounds.width - min(w, maxW)) / 2,
+                                  y: view.safeAreaInsets.top + 12, width: min(w, maxW), height: h)
+        speedBadge.layer.cornerRadius = h / 2
+        view.bringSubviewToFront(speedBadge)
+        speedBadgeHide?.cancel()
+        UIView.animate(withDuration: 0.15) { self.speedBadge.alpha = 1 }
+        let hide = DispatchWorkItem { [weak self] in
+            UIView.animate(withDuration: 0.3) { self?.speedBadge.alpha = 0 }
+        }
+        speedBadgeHide = hide
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: hide)
+    }
+
+    /// Holding the shell's button: the two speeds, chosen in a sheet over the
+    /// paused game, resumed when it closes (the cards' contract).
+    private func presentFastForwardPicker() {
+        guard presentedViewController == nil, shareModel?.card == nil, overlay.isHidden,
+              ffHoldPriorSpeed == nil, !isBooting else { return }
+        if session.isRunning {
+            accumulatedPlaySeconds += Date().timeIntervalSince(lastResumeTime)
+            lastResumeTime = Date()
+            session.pause()
+            metalView.stopRendering()
+        }
+        let isPro = UserDefaults.standard.bool(forKey: "isPro")
+        let picker = FastForwardPickerView(
+            isPro: isPro,
+            onChange: { [weak self] _, _ in self?.refreshFastForwardLight() },
+            onLockedTap: { [weak self] in
+                guard let self, let host = self.presentedViewController else { return }
+                let vc = ProUpgradeHostingController(context: .speedTapped)
+                host.present(vc, animated: true)
+                PromptTracker.shared.recordPromptShown()
+            },
+            onClose: { [weak self] in self?.dismiss(animated: true) },
+            onContentHeight: { [weak self] height in self?.fitFastForwardPicker(to: height) })
+        let host = FastForwardPickerHost(rootView: picker)
+        host.onDisappear = { [weak self] in self?.resumeGameplayIfForeground(viaDismiss: true) }
+        host.modalPresentationStyle = .pageSheet
+        host.view.backgroundColor = UIColor(red: 0.06, green: 0.04, blue: 0.08, alpha: 1)
+        if let sheet = host.sheetPresentationController {
+            // Opens at the height of its content (measured by the view, see
+            // `fitFastForwardPicker`), so its buttons show whole; the medium
+            // detent only until that first measure lands.
+            sheet.detents = [.medium(), .large()]
+            sheet.prefersGrabberVisible = true
+        }
+        fastForwardPickerHost = host
+        present(host, animated: true)
+    }
+
+    private weak var fastForwardPickerHost: FastForwardPickerHost?
+
+    /// The fast-forward sheet at its content's height (capped by the screen;
+    /// beyond that it scrolls), plus the large detent to pull it up.
+    private func fitFastForwardPicker(to height: CGFloat) {
+        guard height > 0, let sheet = fastForwardPickerHost?.sheetPresentationController else { return }
+        let fitted = UISheetPresentationController.Detent.Identifier("ffPickerContent")
+        sheet.animateChanges {
+            sheet.detents = [.custom(identifier: fitted) { context in
+                min(height, context.maximumDetentValue)
+            }, .large()]
+            sheet.selectedDetentIdentifier = fitted
+        }
+    }
+
     func overlayDidSelectSpeed(_ multiplier: Double) {
         // Auto-mute when crossing INTO fast-forward (>2x) so a 3x/4x jump doesn't
         // blast sped-up audio. Reversible: the user can re-enable sound at any
@@ -976,8 +1187,11 @@ final class EmulatorViewController: UIViewController, TouchControlsDelegate, Ove
         // per-game saved speed: returning to a game still at 3x/4x stays muted
         // instead of suddenly playing sound.
         let enteringFastForward = multiplier > 2.0 && currentSpeed <= 2.0
+        // For the first-session Pro card: the player reached for speed.
+        if multiplier != 1.0 { PromptTracker.shared.recordUsedSpeed() }
         currentSpeed = multiplier
         metalView.speedMultiplier = multiplier
+        refreshFastForwardLight()
         if enteringFastForward && !session.isAudioMuted {
             setAudioMuted(true)
             overlay.setSoundEnabled(false)
@@ -1058,6 +1272,8 @@ final class EmulatorViewController: UIViewController, TouchControlsDelegate, Ove
                 // Core-loop engagement: deliberate manual saves only (the
                 // auto-save is machine behavior and would just mirror quits).
                 Analytics.signalOnce("save_state", ["action": "save"])
+                // For the first-session Pro card: the player saved a state.
+                PromptTracker.shared.recordUsedSaveState()
                 self.overlay.updateSlots(slots)
 
                 // Trigger 2: Save slot full — all free slots used
@@ -1182,6 +1398,8 @@ final class EmulatorViewController: UIViewController, TouchControlsDelegate, Ove
         let frames = max(1, seconds) * 60
         let success = session.rewind(frames: frames)
         hideOverlay()
+        // For the first-session Pro card: the player rewound.
+        if success { PromptTracker.shared.recordUsedRewind() }
         // The 3DS only (his call, 2026-10-21; the other consoles keep their
         // way): its rewind takes a snapshot every five seconds, none in the
         // first moments after a start or a state load, and gives them all back
@@ -1252,8 +1470,11 @@ final class EmulatorViewController: UIViewController, TouchControlsDelegate, Ove
         showProSheet(context: context)
     }
 
-    private func showProSheet(context: ProPromptContext) {
-        let vc = ProUpgradeHostingController(context: context) { [weak self] in
+    /// `showcase`: the controls sheet's, this game's own (never the library's,
+    /// which may be another console).
+    private func showProSheet(context: ProPromptContext, showcase: ControlsShowcase.Content? = nil) {
+        let vc = ProUpgradeHostingController(context: context, showcase: showcase,
+                                             showcaseFromLibrary: false) { [weak self] in
             guard let self else { return }
             self.overlay.refreshProState()
             // Pro bought from inside the pause menu: the depth row was built for
@@ -1581,6 +1802,8 @@ final class EmulatorViewController: UIViewController, TouchControlsDelegate, Ove
     }
 
     func overlayDidToggleSound(enabled: Bool) {
+        // The player chose: the shell button no longer owns the mute.
+        ffToggleDidMute = false
         setAudioMuted(!enabled)
     }
 
@@ -1815,6 +2038,93 @@ final class EmulatorViewController: UIViewController, TouchControlsDelegate, Ove
 
     /// Opens the Appearance sheet (pause menu ▸ Appearance): the skin picker,
     /// tabbed with the Screen tab (palettes) on GB/GBC.
+    // MARK: - Screen and controls (pause menu, 1.3.6)
+
+    /// Free: the Pro sheet that shows what a layout of one's own looks like.
+    /// Pro: the layout editor for this console, straight away, on the active
+    /// preset, or on a new one named after the console ("GBA", "GBA_2"...)
+    /// that becomes the active one when it is saved.
+    func overlayDidTapScreenAndControls() {
+        guard UserDefaults.standard.bool(forKey: "isPro") else {
+            // This console's Retro Pal layout with this game's picture, the
+            // frame on screen now; none bundled for it here yet, the sheet
+            // keeps its former hero (never another console's layout).
+            let showcase = RetroPalLayouts.layout(for: presetSystem).map { layout in
+                ControlsShowcase.Content(
+                    system: presetSystem, layout: layout,
+                    picture: session.createScreenshotImage().map { UIImage(cgImage: $0) })
+            }
+            showProSheet(context: .customizeControls, showcase: showcase)
+            return
+        }
+        // Pro: this console's layouts in one sheet (`LayoutChooserView`), a tap
+        // uses one at once; editing or creating opens the editor from there.
+        let chooser = LayoutChooserView(
+            system: presetSystem,
+            onApplied: { [weak self] in self?.layoutGameView() },
+            onEdit: { [weak self] preset in self?.openLayoutEditor(preset) },
+            onCreate: { [weak self] in self?.openLayoutEditor(nil) },
+            onClose: { [weak self] in self?.dismiss(animated: true) })
+        let host = UIHostingController(rootView: chooser)
+        host.modalPresentationStyle = .pageSheet
+        host.view.backgroundColor = UIColor(red: 0.06, green: 0.04, blue: 0.08, alpha: 1)
+        if let sheet = host.sheetPresentationController {
+            sheet.detents = [.medium(), .large()]
+            sheet.prefersGrabberVisible = true
+        }
+        layoutChooserHost = host
+        present(host, animated: true)
+    }
+
+    /// The in-game layout chooser, while it is presented: the editor opens over
+    /// it and its list refreshes when the editor closes.
+    private weak var layoutChooserHost: UIHostingController<LayoutChooserView>?
+
+    /// The editor over the chooser: `preset` to edit one of the player's, nil
+    /// for a new one named after the console (GBA, GBA_2...), made active on save.
+    private func openLayoutEditor(_ existing: ControlPreset?) {
+        let store = ControlLayoutStore.shared
+        let preset = existing ?? ControlPreset(
+            name: RetroPalLayouts.uniqueName(base: RetroPalLayouts.shortTag(presetSystem),
+                                             existing: store.loadPresets().map(\.name)),
+            systems: SystemApplicability(system: presetSystem),
+            useJoystick: UserDefaults.standard.bool(forKey: "useJoystick"))
+        Analytics.signalOnce("controls_editor", ["action": "opened", "system": "\(presetSystem)"])
+        Analytics.signal("pro_feature_used", ["feature": "custom_controls", "system": "\(presetSystem)"])
+        let editor = ControlLayoutEditorViewController(system: presetSystem, preset: preset)
+        // Over the chooser when it is up, so closing the editor comes back to it.
+        let presenter: UIViewController = layoutChooserHost ?? self
+        let relay = InGameEditorRelay(
+            onSave: { [weak self, weak presenter] saved in
+                guard let self else { return }
+                Analytics.signal("controls_editor", ["action": "preset_saved", "system": "\(self.presetSystem)"])
+                if store.loadPresets().contains(where: { $0.id == saved.id }) {
+                    store.updatePreset(saved)
+                } else {
+                    store.addPreset(saved)
+                }
+                store.setActivePreset(saved.id, system: self.presetSystem)
+                // Relaid once the game view is back in the window (the editor
+                // is full screen and detaches it), as before the chooser.
+                presenter?.dismiss(animated: true) {
+                    self.layoutGameView()
+                    // The chooser's list and tick show the saved preset, and
+                    // its "GBA layout created" banner. Posted once the editor
+                    // has gone, not before: the full-screen editor takes the
+                    // chooser out of the window, so a banner started while
+                    // it covered the sheet spent its time unseen (his report,
+                    // 2026-12-09: no banner).
+                    NotificationCenter.default.post(name: LayoutChooserView.refresh, object: nil,
+                                                    userInfo: [LayoutChooserView.savedIDKey: saved.id,
+                                                               LayoutChooserView.savedNameKey: saved.name])
+                }
+            },
+            onCancel: { [weak presenter] in presenter?.dismiss(animated: true) })
+        editor.delegate = relay
+        inGameEditorRelay = relay
+        presenter.present(editor, animated: true)
+    }
+
     func overlayDidTapSkin() {
         // The current game frame fills each preview's screen (like the screenshot card),
         // so a skin — or a palette — is judged against the real game, not a placeholder.
@@ -1874,6 +2184,18 @@ final class EmulatorViewController: UIViewController, TouchControlsDelegate, Ove
             .directReviewRequestTrigger(romName: reviewGameName,
                                         currentSessionSeconds: liveSessionSeconds,
                                         sittingSmoothness: metalView.sittingSmoothness)
+
+        // The first-session Pro card (1.3.6, his decision of 2026-12-05):
+        // decided here, with the sitting as it was played (before
+        // persistPlayTime banks it), never on an exit that asks for a rating,
+        // never after a halted core, never for a Pro player. It waits for the
+        // library (`LibraryView.coverDidDismiss`), so it never covers a game.
+        if !UserDefaults.standard.bool(forKey: "isPro"), !coreHalted,
+           PromptTracker.shared.shouldShowFirstSessionCard(currentSessionSeconds: liveSessionSeconds,
+                                                           askingForRating: directReviewTrigger != nil) {
+            PromptTracker.shared.markFirstSessionCardShown()
+            PromptTracker.shared.pendingFirstSessionCard = PromptTracker.shared.firstSessionUsage
+        }
 
         persistPlayTime()
         // One bucketed signal per ended game session: how much people actually
@@ -2191,19 +2513,22 @@ final class EmulatorViewController: UIViewController, TouchControlsDelegate, Ove
     private var ffHoldDidMute = false
 
     /// A bound controller shortcut changed state. Fast forward applies while
-    /// HELD (3x, restoring the prior speed and any temporary mute on release —
-    /// target speed owes device tuning); the card verbs act on press with the
-    /// same guards as their on-screen buttons.
+    /// HELD, at the shell button's fast speed (`FastForwardSpeeds.holdSpeed`:
+    /// 1.5x free, the chosen one for Pro; it was 3x for everyone, with no Pro
+    /// check, until 1.3.6), restoring the prior speed and any temporary mute on
+    /// release; the card verbs act on press with the same guards as their
+    /// on-screen buttons.
     private func handleControllerAction(_ action: RemapAction, pressed: Bool) {
         switch action {
         case .fastForward:
             if pressed {
                 guard overlay.isHidden, session.isRunning, ffHoldPriorSpeed == nil else { return }
                 ffHoldPriorSpeed = currentSpeed
-                metalView.speedMultiplier = 3.0
+                let holdSpeed = FastForwardSpeeds.holdSpeed(isPro: UserDefaults.standard.bool(forKey: "isPro"))
+                metalView.speedMultiplier = holdSpeed
                 // Same courtesy as picking 3x/4x in the menu: don't blast
                 // sped-up audio — but here only for the hold's duration.
-                if !session.isAudioMuted {
+                if holdSpeed > 2.0 && !session.isAudioMuted {
                     ffHoldDidMute = true
                     setAudioMuted(true)
                     overlay.setSoundEnabled(false)
@@ -2282,10 +2607,16 @@ final class EmulatorViewController: UIViewController, TouchControlsDelegate, Ove
         // A pad, or a keyboard on a phone: the same layout serves both, since
         // both mean the controls are gone and the screen takes the room.
         let controllerConnected = ControllerManager.shared.hidesTouchControls
+        // For the first-session Pro card: a game played with a controller
+        // (a pad, not a keyboard: the card's line is about a controller).
+        if ControllerManager.shared.isConnected { PromptTracker.shared.recordUsedController() }
 
+        // The iPhone Duo's screen, pose and fold (nil on every other device):
+        // a fold or a move to the other screen changes the layout.
+        let duo = duoContext
         let key = GameLayoutKey(size: viewSize, insets: safeInsets,
                                 controllerConnected: controllerConnected,
-                                gameAspect: gameAspect, hasTouchScreen: isNDS)
+                                gameAspect: gameAspect, hasTouchScreen: isNDS, duo: duo)
         if !force, key == lastGameLayoutKey { return }
         lastGameLayoutKey = key
 
@@ -2311,18 +2642,34 @@ final class EmulatorViewController: UIViewController, TouchControlsDelegate, Ove
         // user, a system never customised, or a lapsed Pro subscriber all reach
         // exactly the geometry the app rendered before this feature existed.
         let presetScene: PresetLayoutResolver.ResolvedScene?
+        // Set again below only on the iPhone Duo's adjusted page, so no page
+        // survives a controller, a custom layout or a console left on the base.
+        lastDuoPage = nil
         if controllerConnected {
             if let controllerLayout = ControlLayoutStore.shared.activeControllerLayout(system: presetSystem) {
                 presetScene = PresetLayoutResolver.resolveController(
                     layout: controllerLayout, system: presetSystem, isLandscape: isLandscape,
-                    viewSize: viewSize, safeInsets: safeInsets)
+                    viewSize: viewSize, safeInsets: safeInsets, duo: duo?.screen)
+            } else if let duo {
+                // The iPhone Duo with a controller and no layout of the player's: its own
+                // controller page (`DuoAdjust.controllerGeometry`), through the same resolver
+                // the controller layout editor shows (2026-12-05). Off the Duo, as before.
+                presetScene = PresetLayoutResolver.resolveController(
+                    layout: ControllerLayout(), system: presetSystem, isLandscape: isLandscape,
+                    viewSize: viewSize, safeInsets: safeInsets, duo: duo.screen)
             } else {
                 presetScene = nil
             }
         } else if let preset = ControlLayoutStore.shared.activePreset(system: presetSystem) {
+            // On the iPhone Duo, the screen's own layout over the Duo's page
+            // (`DuoScreenLayouts`); nil elsewhere, resolved as before.
             presetScene = PresetLayoutResolver.resolve(
                 preset: preset, system: presetSystem, isLandscape: isLandscape,
-                viewSize: viewSize, safeInsets: safeInsets)
+                viewSize: viewSize, safeInsets: safeInsets, duo: duo?.screen)
+        } else if let page = duoPage(viewSize: viewSize, safeInsets: safeInsets) {
+            // The iPhone Duo, for a console his notes adjust (`DuoAdjust`): the
+            // base page with those moves, drawn through the free-layout path.
+            presetScene = duoResolvedScene(page)
         } else {
             presetScene = nil
         }
@@ -2392,6 +2739,9 @@ final class EmulatorViewController: UIViewController, TouchControlsDelegate, Ove
         // Skin-driven: hidden for Invisible (which `effectiveSelection` also returns when a
         // custom preset is active) or for a system with no dress at all.
         consoleSkin.isHidden = !ConsoleSkinView.hasSkin(for: presetSystem) || !effectiveSelection.isDressed
+        // The iPhone Duo's adjusted page: what its dress places differently (nil
+        // everywhere else, and on the Duo for a console left on the base page).
+        consoleSkin.duoDress = lastDuoPage?.dress
 
         // NDS dual-screen sub-frames (physical order: portrait [top, bottom], landscape
         // [left, right]) — one source of truth, shared by the console dress (screen outlines +
@@ -2416,6 +2766,25 @@ final class EmulatorViewController: UIViewController, TouchControlsDelegate, Ove
             metalView.isOpaque = screensAsQuads ? false : (metalView.alpha >= 1)
             if screensAsQuads { metalView.backgroundColor = .clear }
             consoleSkin.ndsScreens = []
+            // The iPhone Duo's adjusted page keeps its dress (a custom layout's
+            // stays hidden): the dress frames the page's own screens.
+            if let page = lastDuoPage {
+                if let top = page.screens[.top], let bottom = page.screens[.bottom] {
+                    consoleSkin.ndsScreens = [top, bottom]
+                    consoleSkin.screenFrame = top.union(bottom)
+                } else if let main = page.screens[.main] {
+                    consoleSkin.screenFrame = main
+                }
+            } else if duoContext != nil, controllerConnected {
+                // The iPhone Duo with a controller (its own controller page, or the
+                // player's layout): the dress frames the screens where they stand.
+                if let top = scene.screens[.top]?.frame, let bottom = scene.screens[.bottom]?.frame {
+                    consoleSkin.ndsScreens = [top, bottom]
+                    consoleSkin.screenFrame = top.union(bottom)
+                } else if let main = scene.screens[.main]?.frame {
+                    consoleSkin.screenFrame = main
+                }
+            }
             if session.hasTouchScreen, let touchOverlay = ndsTouchOverlay {
                 // The stylus overlay tracks wherever the touch screen's CONTENT
                 // is (the swap setting moves it to the other quad).
@@ -2526,6 +2895,46 @@ final class EmulatorViewController: UIViewController, TouchControlsDelegate, Ove
         }
     }
 
+    /// The iPhone Duo's adjusted page last laid out (`DuoAdjust`), nil on every
+    /// other device and for a console that keeps the base page there.
+    private var lastDuoPage: DuoPage?
+
+    /// The iPhone Duo's adjusted page for this window: only on a Duo, only for
+    /// a console his notes adjust, only with the built-in touch layout (a
+    /// controller hides the controls, a custom layout keeps the player's
+    /// places, as on every other device). nil everywhere else, where the game
+    /// lays out exactly as before. Records the page for the dress.
+    private func duoPage(viewSize: CGSize, safeInsets: UIEdgeInsets) -> DuoPage? {
+        guard let duo = duoContext, !ControllerManager.shared.hidesTouchControls,
+              let page = DuoAdjust.page(system: presetSystem, screen: duo.screen,
+                                        windowSize: viewSize, insets: safeInsets) else { return nil }
+        lastDuoPage = page
+        return page
+    }
+
+    /// An adjusted Duo page as a resolved scene (the type a custom layout
+    /// resolves to): its screens, its controls at their drawn frames with the
+    /// global opacity and size, as the built-in layout draws them.
+    private func duoResolvedScene(_ page: DuoPage) -> PresetLayoutResolver.ResolvedScene {
+        let globals = TouchControlsView.globalOpacityScale()
+        var screens: [ScreenComponent: PresetLayoutResolver.ResolvedScreen] = [:]
+        for (key, frame) in page.screens {
+            screens[key] = PresetLayoutResolver.ResolvedScreen(frame: frame, opacity: 1)
+        }
+        var buttons: [ControlElement: PresetLayoutResolver.ResolvedControl] = [:]
+        // The base's alpha (`TouchControlsView.applyLayout`): the stored value
+        // doubled, MENU never under a half.
+        let alpha = globals.opacity * 2
+        for (element, frame) in page.controls {
+            buttons[element] = PresetLayoutResolver.ResolvedControl(
+                center: CGPoint(x: frame.midX, y: frame.midY), baseSize: frame.size,
+                scale: globals.scale, opacity: element == .btnMenu ? max(0.5, alpha) : alpha,
+                isHidden: false)
+        }
+        return PresetLayoutResolver.ResolvedScene(screens: screens, buttons: buttons,
+                                                  useJoystick: UserDefaults.standard.bool(forKey: "useJoystick"))
+    }
+
     /// Controls still use Auto Layout (they're standard UI, not performance-critical)
     private func applyControlConstraints(isLandscape: Bool,
                                          presetScene: PresetLayoutResolver.ResolvedScene?) {
@@ -2581,6 +2990,10 @@ final class EmulatorViewController: UIViewController, TouchControlsDelegate, Ove
             // Active preset: per-component centers/sizes/opacity from the
             // resolved scene, exactly as the editor showed them.
             controls.applyResolvedScene(buttons: scene.buttons, useJoystick: scene.useJoystick)
+            // The iPhone Duo's adjusted page keeps the base page's control looks.
+            if let page = lastDuoPage {
+                controls.applyDuoDressScale(deviceScale, shoulderCornerScale: page.dress.shoulderCornerScale)
+            }
         } else {
             // No preset: the built-in default layout with the global opacity/size.
             // With a controller the picture grows into the pad's room and MENU
@@ -2606,6 +3019,11 @@ final class EmulatorViewController: UIViewController, TouchControlsDelegate, Ove
         // Skin-driven: dressed only for a dressed skin (`effectiveSelection` returns Invisible
         // when a custom preset is active, so custom layouts stay undressed as before). The
         // variant selects the Nostalgia / Retro Pal / custom recolour.
+        // The 3DS on the iPhone Duo on its side: its bars under the screens.
+        (controls as? PS1TouchControlsView)?.shouldersUnderScreens =
+            lastDuoPage?.dress.ctrShouldersUnderScreens == true
+        (controls as? N64TouchControlsView)?.shouldersUnderScreen =
+            lastDuoPage?.dress.n64ShouldersUnderScreen == true
         controls.setDressed(effectiveSelection.isDressed
             && ConsoleSkinView.hasDressedControls(for: presetSystem),
             isLandscape: isLandscape, system: presetSystem, variant: dressVariant)
@@ -2798,12 +3216,13 @@ final class EmulatorViewController: UIViewController, TouchControlsDelegate, Ove
             if savedSpeed == 0 { savedSpeed = 1.0 }
             // Clamp to free speeds if not Pro (free: 1.0, 1.5)
             let isPro = UserDefaults.standard.bool(forKey: "isPro")
-            if !isPro && ![1.0, 1.5].contains(savedSpeed) {
+            if !isPro && !FastForwardSpeeds.free.contains(savedSpeed) {
                 savedSpeed = min(savedSpeed, 1.5)
                 if savedSpeed < 1.0 { savedSpeed = 1.0 }
             }
             _currentSpeed = savedSpeed
             metalView.speedMultiplier = savedSpeed
+            refreshFastForwardLight()
             // Per-game hold-to-lock preference (off by default — bool() is false when unset).
             controls.buttonLockEnabled = UserDefaults.standard.bool(forKey: buttonLockKey)
             lastResumeTime = Date()
@@ -3014,4 +3433,29 @@ final class EmulatorViewController: UIViewController, TouchControlsDelegate, Ove
             _ = session.addCheat(cheat.code)
         }
     }
+}
+
+/// The fast-forward picker's sheet: tells the game when it is gone, however it
+/// went (Done, a swipe down), so the game resumes once.
+final class FastForwardPickerHost: UIHostingController<FastForwardPickerView> {
+    var onDisappear: (() -> Void)?
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        // Not when the Pro sheet covers it: that is still the picker's turn.
+        guard isBeingDismissed || presentingViewController == nil else { return }
+        onDisappear?()
+        onDisappear = nil
+    }
+}
+
+/// The layout editor's delegate when it is opened from the pause menu.
+final class InGameEditorRelay: ControlLayoutEditorDelegate {
+    private let onSave: (ControlPreset) -> Void
+    private let onCancel: () -> Void
+    init(onSave: @escaping (ControlPreset) -> Void, onCancel: @escaping () -> Void) {
+        self.onSave = onSave
+        self.onCancel = onCancel
+    }
+    func editorDidSave(preset: ControlPreset) { onSave(preset) }
+    func editorDidCancel() { onCancel() }
 }

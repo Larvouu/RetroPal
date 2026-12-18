@@ -350,6 +350,10 @@ final class PS1TouchControlsView: TouchControlsView {
     /// The 3DS share card (`GBConsoleCardView`): its shoulders stand against its lower screen, not
     /// the phone's edges, upright as it is (`GBCardLayout.n3ds`).
     var shouldersAgainstScreens = false
+    /// The 3DS on the iPhone Duo on its side: the four bars glued under the
+    /// screens, rounded only at their bottom corners (`DuoDress.ctrShouldersUnderScreens`).
+    /// Set before `setDressed` by whoever lays the Duo page out; false everywhere else.
+    var shouldersUnderScreens = false
 
     /// The edge each 3DS column control is drawn against, as the dress sets
     /// it (`setCTRDressed`), and whether it is the PHONE's edges (upright, not
@@ -426,8 +430,9 @@ final class PS1TouchControlsView: TouchControlsView {
         // one: their inner side is the screen's.
         // The share card sets them against its lower screen the same way (`shouldersAgainstScreens`).
         let againstPhoneEdge = upright && !shouldersAgainstScreens
-        for b in [btnL, btnL2] { ctrIntendedFlush[ObjectIdentifier(b)] = !on ? FlushEdge.none : (againstPhoneEdge ? .left : .right) }
-        for b in [btnR, btnR2] { ctrIntendedFlush[ObjectIdentifier(b)] = !on ? FlushEdge.none : (againstPhoneEdge ? .right : .left) }
+        let underScreens = on && isLandscape && shouldersUnderScreens
+        for b in [btnL, btnL2] { ctrIntendedFlush[ObjectIdentifier(b)] = !on ? FlushEdge.none : underScreens ? .top : (againstPhoneEdge ? .left : .right) }
+        for b in [btnR, btnR2] { ctrIntendedFlush[ObjectIdentifier(b)] = !on ? FlushEdge.none : underScreens ? .top : (againstPhoneEdge ? .right : .left) }
         ctrFlushApplies = againstPhoneEdge
         applyCTRFlushEdges()
         for b in [btnSelect, btnStart] { b.selectCircleOnRight = on }

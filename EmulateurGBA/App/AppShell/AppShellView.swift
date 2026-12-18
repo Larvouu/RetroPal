@@ -27,6 +27,9 @@ struct AppShellView: View {
     /// 2026-09-08): a surface that read the window itself was never told
     /// when a game gave the status bar back.
     @State private var surfaceInsets: UIEdgeInsets?
+    /// The iPhone Duo window the app is in, nil on every other device
+    /// (`DuoWindowSizeReader`, 2026-11-27): the pages' Duo chrome keys on it.
+    @State private var duoWindow: DuoWindow?
 
     private func uiInsets(_ edges: EdgeInsets) -> UIEdgeInsets {
         let rtl = layoutDirection == .rightToLeft
@@ -60,6 +63,13 @@ struct AppShellView: View {
             .tag(AppTab.settings)
         }
         .task {
+            // The App Store's own sheets go through the app from now on, so
+            // none lands over a game (`StoreMessages`). First, before anything
+            // can be pending.
+            StoreMessages.shared.start()
+            // The Settings Pro row's crown, drawn here rather than first inside
+            // a redraw that can sit deep in a rotation (`metalBadgeImage`).
+            ScreenshotCardRenderer.warmProCrown()
             // LAUNCHPROBE #if DEBUG
             // LAUNCHPROBE LaunchProbe.mark("AppShellView.task start (ProManager.setup)")
             // LAUNCHPROBE #endif
@@ -128,6 +138,12 @@ struct AppShellView: View {
             }
         )
         .environment(\.surfaceSafeAreaInsets, surfaceInsets)
+        // Behind the tab view like the insets' reader, the tab view's size so
+        // it lays out again when the window turns (the inner screen keeps its
+        // size classes either way up, so no trait change would tell it); it
+        // takes no touch, draws nothing and reads nil off a Duo.
+        .background(DuoWindowSizeReader(window: $duoWindow))
+        .environment(\.duoWindow, duoWindow)
     }
 }
 

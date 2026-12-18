@@ -249,6 +249,29 @@ enum RetroPalPalette {
         return UIImage(cgImage: cg)
     }
 
+    /// The brand mark remapped from `dark` (its darkest pixels) to `light` (its
+    /// brightest), each pixel by its luminance (`CIFalseColor`): a two-tone of the
+    /// mark that keeps its detail while sitting close to those colours (the iPhone
+    /// Duo's Game Boy mark, 2026-12-04: the luminance tint above leaves this mostly
+    /// dark icon near black whatever the colour).
+    static func brandIcon(from dark: UIColor, to light: UIColor) -> UIImage? {
+        guard let base = UIImage(named: "RetroPalBrand"), let ci = CIImage(image: base) else {
+            return UIImage(named: "RetroPalBrand")
+        }
+        func ciColor(_ c: UIColor) -> CIColor {
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            c.getRed(&r, green: &g, blue: &b, alpha: &a)
+            return CIColor(red: r, green: g, blue: b)
+        }
+        guard let f = CIFilter(name: "CIFalseColor", parameters: [
+            kCIInputImageKey: ci, "inputColor0": ciColor(dark), "inputColor1": ciColor(light),
+        ]), let out = f.outputImage,
+            let cg = ciContext.createCGImage(out, from: out.extent) else {
+            return UIImage(named: "RetroPalBrand")
+        }
+        return UIImage(cgImage: cg)
+    }
+
     /// The dressed-button fill for `kind` under Retro Pal, or nil if untouched (keep the
     /// Nostalgia fill). Shared by the D-pad, A/B and (GB/GBC) small buttons.
     static func buttonFill(_ kind: DressKind) -> UIColor? {

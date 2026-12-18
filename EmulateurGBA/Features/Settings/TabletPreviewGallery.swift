@@ -34,6 +34,27 @@ struct TabletPreviewDevice: Identifiable {
     let name: String
     let portrait: CGSize
     var landscape: CGSize { CGSize(width: portrait.height, height: portrait.width) }
+    /// What the page reads on this device. An iPad (the default) is the iPad
+    /// idiom with a regular window both ways. The iPhone Duo is the PHONE
+    /// idiom: its inner screen regular both ways, its outer screen an iPhone's
+    /// classes (compact width; compact height on its side).
+    var idiom: SurfaceIdiom = .pad
+    var duoScreen: DuoScreen? = nil
+    var portraitInsets: UIEdgeInsets = TabletPreviewDevice.insets
+    var landscapeInsets: UIEdgeInsets = TabletPreviewDevice.insets
+
+    func sizeClasses(landscape: Bool) -> (UserInterfaceSizeClass, UserInterfaceSizeClass) {
+        guard duoScreen == .outer else { return (.regular, .regular) }
+        return (.compact, landscape ? .compact : .regular)
+    }
+
+    /// What `@LandscapeSurface` reads on this device, negated: whether a page
+    /// shows its upright surface (the rule in `LayoutSurface`).
+    func readsUpright(landscape: Bool) -> Bool {
+        let (h, v) = sizeClasses(landscape: landscape)
+        let wide = v == .compact || (idiom == .pad && h == .regular) || (h == .regular && v == .regular)
+        return !wide
+    }
 
     static let insets = UIEdgeInsets(top: 24, left: 0, bottom: 20, right: 0)
 
@@ -41,6 +62,22 @@ struct TabletPreviewDevice: Identifiable {
         TabletPreviewDevice(name: "iPad mini", portrait: CGSize(width: 744, height: 1133)),
         TabletPreviewDevice(name: "iPad 11-inch", portrait: CGSize(width: 834, height: 1210)),
         TabletPreviewDevice(name: "iPad 13-inch", portrait: CGSize(width: 1032, height: 1376)),
+    ]
+
+    /// The iPhone Duo (1.3.6): the inner screen open and the outer screen,
+    /// with the insets the Duo simulator reports (Debug ▸ iPhone Duo probe,
+    /// read 2026-11-27): the 84-point status column on the right of the outer
+    /// screen and of the inner screen on its side, the 34-point home
+    /// indicator, 82 points of status bar on the inner screen upright.
+    static let duo: [TabletPreviewDevice] = [
+        TabletPreviewDevice(name: "iPhone Duo inner", portrait: CGSize(width: 669, height: 951),
+                            idiom: .phone, duoScreen: .inner,
+                            portraitInsets: UIEdgeInsets(top: 82, left: 0, bottom: 34, right: 0),
+                            landscapeInsets: UIEdgeInsets(top: 0, left: 0, bottom: 34, right: 84)),
+        TabletPreviewDevice(name: "iPhone Duo outer", portrait: CGSize(width: 466, height: 678),
+                            idiom: .phone, duoScreen: .outer,
+                            portraitInsets: UIEdgeInsets(top: 0, left: 0, bottom: 34, right: 84),
+                            landscapeInsets: UIEdgeInsets(top: 0, left: 0, bottom: 34, right: 84)),
     ]
 }
 
@@ -101,6 +138,8 @@ enum TabletPreviewPage: String, CaseIterable, Identifiable {
 /// One page, three devices, two orientations.
 struct TabletPreviewGallery: View {
     let page: TabletPreviewPage
+    /// The devices drawn: the three iPads, or the iPhone Duo's two screens.
+    var devices: [TabletPreviewDevice] = TabletPreviewDevice.all
 
     private enum Zoom: String, CaseIterable, Identifiable {
         case fit = "Fit", half = "50 %", full = "100 %"
@@ -136,7 +175,7 @@ struct TabletPreviewGallery: View {
                         ForEach(Zoom.allCases) { z in Text(z.rawValue).tag(z) }
                     }
                     .pickerStyle(.segmented)
-                    ForEach(TabletPreviewDevice.all) { device in
+                    ForEach(devices) { device in
                         tile(device: device, landscape: true, availableWidth: geo.size.width - 32)
                         tile(device: device, landscape: false, availableWidth: geo.size.width - 32)
                     }
@@ -176,15 +215,17 @@ struct TabletPreviewGallery: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             ScrollView(.horizontal, showsIndicators: true) {
-                content(landscape: landscape)
+                content(landscape: landscape, device: device)
                     .frame(width: size.width, height: size.height)
                     .clipped()
                     .border(Color.red.opacity(0.6))
-                    // The iPad surface, as the page would read it on an iPad.
-                    .environment(\.surfaceIdiom, .pad)
-                    .environment(\.horizontalSizeClass, .regular)
-                    .environment(\.verticalSizeClass, .regular)
-                    .environment(\.surfaceSafeAreaInsets, TabletPreviewDevice.insets)
+                    // The surface as the page would read it on that device.
+                    .environment(\.surfaceIdiom, device.idiom)
+                    .environment(\.horizontalSizeClass, device.sizeClasses(landscape: landscape).0)
+                    .environment(\.verticalSizeClass, device.sizeClasses(landscape: landscape).1)
+                    .environment(\.surfaceSafeAreaInsets, landscape ? device.landscapeInsets : device.portraitInsets)
+                    // The iPhone Duo's fold, so what stands above and under it shows.
+                    .overlay(DuoFoldLine(screen: device.duoScreen, size: size))
                     .scaleEffect(scale, anchor: .topLeading)
                     .frame(width: size.width * scale, height: size.height * scale, alignment: .topLeading)
             }
@@ -195,8 +236,16 @@ struct TabletPreviewGallery: View {
     /// of their own, so those modifiers reach that stack's bar and never this
     /// gallery's.
     @ViewBuilder
-    private func content(landscape: Bool) -> some View {
+    private func content(landscape: Bool, device: TabletPreviewDevice) -> some View {
         switch page {
+        case .library where device.duoScreen != nil:
+            // The iPhone Duo: the library page itself, which picks its upright
+            // or wide surface from the size classes injected above, as in the
+            // app (its upright surface is the system List).
+            NavigationStack {
+                LibraryView(pendingOpenURL: .constant(nil), pendingPlayRequest: .constant(nil),
+                            selectedTab: .constant(.library), isActiveTab: true)
+            }
         case .library:
             LibraryLandscapeView(
                 games: Array(games),
@@ -217,7 +266,11 @@ struct TabletPreviewGallery: View {
                 onRA: {},
                 onSettings: {})
         case .libraryEmpty:
-            LibraryEmptyLandscapeView(isActive: true, onImport: {}, onSettings: {})
+            // The library's own choice (`LibraryView.bodyCore`): the upright
+            // welcome where the page reads an upright surface, which an iPad
+            // never does and the iPhone Duo's outer screen upright does.
+            LibraryEmptyLandscapeView(upright: device.readsUpright(landscape: landscape),
+                                      isActive: true, onImport: {}, onSettings: {})
         case .gameDetails:
             if let game = games.first {
                 NavigationStack {
@@ -249,12 +302,16 @@ struct TabletPreviewGallery: View {
                 LegalView()
             }
         case .pauseMenu:
-            OverlayMenuPreviewRepresentable(isNDS: false, safeInsets: TabletPreviewDevice.insets)
+            OverlayMenuPreviewRepresentable(isNDS: false,
+                                            safeInsets: landscape ? device.landscapeInsets : device.portraitInsets)
         case .gameBoy, .gba, .nds, .snes, .nes, .ps1, .n64, .md, .sms, .gg, .psp, .n3ds:
             InGameLayoutPreviewRepresentable(system: page.previewSystem ?? .gba,
                                              isLandscape: landscape,
-                                             safeInsets: TabletPreviewDevice.insets,
-                                             look: look)
+                                             safeInsets: landscape ? device.landscapeInsets : device.portraitInsets,
+                                             look: look,
+                                             duo: device.duoScreen.map {
+                                                 DuoContext(screen: $0, pose: $0 == .inner ? .flat : .closed, fold: nil)
+                                             })
                 .id(look)
         }
     }
@@ -285,6 +342,12 @@ struct TabletPreviewGallery: View {
 /// (`EmulatorViewController.updateSystemChrome`), shown upright on a device
 /// with a home indicator, hidden on its side, the status bar's text white on
 /// the black. MENU closes it.
+///
+/// On the iPhone Duo (2026-11-27) it draws what the game draws there: the
+/// iPhone page on the outer screen, the iPad page on the inner one, with the
+/// Duo's own adjustments (`InGameLayoutPreviewView` reads the Duo from its
+/// window), so the Duo's store screenshots come from here too. Every iPhone and
+/// iPad draws exactly as before: the Duo context is nil on them.
 final class StoreScreenshotGameController: UIViewController {
     private let system: PreviewSystem
     private let look: PreviewLook
@@ -316,16 +379,36 @@ final class StoreScreenshotGameController: UIViewController {
         coordinator.animate(alongsideTransition: { [weak self] _ in self?.updateChrome(for: size) })
     }
 
+    /// The iPhone Duo: opening or closing it moves the page to the other screen,
+    /// which may not be a rotation, so the bars are decided again then, as the
+    /// game decides them (`EmulatorViewController.duoContextDidChange`). Off a
+    /// Duo the screen never changes under the page and this does nothing.
+    private var lastDuoScreen: DuoScreen?
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        let screen = DuoWindowReader.screen(for: view)
+        guard screen != lastDuoScreen else { return }
+        lastDuoScreen = screen
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.updateChrome(for: self.view.bounds.size)
+        }
+    }
+
     private func updateChrome(for size: CGSize) {
         let reservesTopBand = (view.window ?? Self.keyWindow)?.safeAreaInsets.bottom ?? 0 > 0
         let hidden = !(size.height >= size.width && reservesTopBand)
-        guard hidden != chromeHidden else { return }
+        // As the game: no status bar on the iPhone Duo (2026-12-02).
+        let barHidden = hidden || DuoWindowReader.screen(for: view) != nil
+        guard hidden != chromeHidden || barHidden != statusBarHidden else { return }
         chromeHidden = hidden
+        statusBarHidden = barHidden
         setNeedsStatusBarAppearanceUpdate()
         setNeedsUpdateOfHomeIndicatorAutoHidden()
     }
+    private var statusBarHidden = true
 
-    override var prefersStatusBarHidden: Bool { chromeHidden }
+    override var prefersStatusBarHidden: Bool { statusBarHidden }
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
     override var prefersHomeIndicatorAutoHidden: Bool { chromeHidden }
 

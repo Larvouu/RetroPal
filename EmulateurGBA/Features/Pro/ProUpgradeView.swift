@@ -29,10 +29,45 @@ struct ProUpgradeView: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var showComparison: Bool = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The iPhone Duo window this sheet is in, read by the sheet itself (it is
+    /// presented from UIKit too, where no environment reaches it); nil on
+    /// every other device, where nothing below changes (review 2026-11-27).
+    @State private var duoWindow: DuoWindow?
 
-    init(context: ProPromptContext = .tappedLockedFeature, isNested: Bool = false) {
+    /// The "use your whole screen" sheet's showcase (`.customizeControls`,
+    /// 1.3.6 part B): the console's Retro Pal layout on this device, with the
+    /// game's picture. Given by the game (its console, its frame on screen);
+    /// read from the library outside a game; nil when no layout is bundled
+    /// for this device, where the sheet keeps its former hero card.
+    /// Held once per presentation (`StateObject` builds it on first
+    /// appearance only), so the library is read once, not on every redraw.
+    @StateObject private var showcaseBox: ShowcaseBox
+    private var showcase: ControlsShowcase.Content? { showcaseBox.content }
+
+    /// `showcase`: the game's own (its console, its frame on screen).
+    /// `showcaseFromLibrary`: false from a game, whose console is the one to
+    /// show; with no layout for it yet the sheet keeps its former hero rather
+    /// than show another console's. True elsewhere (Settings): the library's
+    /// last played game.
+    init(context: ProPromptContext = .tappedLockedFeature, isNested: Bool = false,
+         showcase: ControlsShowcase.Content? = nil, showcaseFromLibrary: Bool = true) {
         self.context = context
         self.isNested = isNested
+        _showcaseBox = StateObject(wrappedValue: ShowcaseBox(context: context, isNested: isNested,
+                                                             given: showcase,
+                                                             fromLibrary: showcaseFromLibrary))
+    }
+
+    final class ShowcaseBox: ObservableObject {
+        let content: ControlsShowcase.Content?
+        init(context: ProPromptContext, isNested: Bool, given: ControlsShowcase.Content?,
+             fromLibrary: Bool) {
+            guard context == .customizeControls, !isNested else { content = nil; return }
+            if let given { content = given; return }
+            content = fromLibrary
+                ? ControlsShowcase.contentOutsideGame(context: PersistenceController.shared.container.viewContext)
+                : nil
+        }
     }
 
     // MARK: - Body
@@ -44,12 +79,27 @@ struct ProUpgradeView: View {
             // sheet joins the redesign; its gold stays its own.
             LibraryLandscapeBackground(isPaused: reduceMotion, dimmed: true)
 
-            if verticalSizeClass == .compact {
+            if duoWindow != nil {
+                // The iPhone Duo (review 2026-11-27): the layout follows the
+                // SHEET's own shape, since the inner screen's sheet is a card
+                // that can be wider than tall with a regular height; and the
+                // portrait layouts try a tighter form before they scroll, so
+                // the offer and its buttons are on screen at once.
+                GeometryReader { geo in
+                    if geo.size.width > geo.size.height {
+                        landscapeLayout
+                    } else {
+                        duoPortraitLayout
+                    }
+                }
+            } else if verticalSizeClass == .compact {
                 landscapeLayout
             } else {
                 portraitLayout
             }
         }
+        // Zero-size and touch-free; reads nil off a Duo.
+        .background(DuoWindowSizeReader(window: $duoWindow).frame(width: 0, height: 0))
         .environment(\.colorScheme, .dark)
         // B closes the sheet, as its close button does (`ControllerNavigator`).
         .controllerBack { dismiss() }
@@ -80,7 +130,11 @@ struct ProUpgradeView: View {
     /// the comparison table in a card; sessionMilestone → a full-bundle card.
     @ViewBuilder
     private var portraitLayout: some View {
-        if heroConfig != nil {
+        if case .firstSessionCard = context {
+            firstSessionPortrait
+        } else if let showcase {
+            showcasePortrait(showcase)
+        } else if heroConfig != nil {
             contextualCardPortrait
         } else if context == .tappedLockedFeature {
             comparisonCardPortrait
@@ -105,11 +159,22 @@ struct ProUpgradeView: View {
     private var contextualCardPortrait: some View {
         GeometryReader { geo in
             ScrollView {
-                VStack(spacing: 14) {
-                    Spacer(minLength: 16)
+                contextualPortraitStack(tight: false)
+                .frame(width: geo.size.width)
+                .frame(minHeight: geo.size.height)
+            }
+        }
+    }
+
+    /// The contextual sheet's column. `tight` is the iPhone Duo's second fit
+    /// (review 2026-11-27): the compact hero card and closer spacing; `false`
+    /// is the column every iPhone and iPad shows.
+    private func contextualPortraitStack(tight: Bool) -> some View {
+                VStack(spacing: tight ? 10 : 14) {
+                    Spacer(minLength: tight ? 8 : 16)
 
                     if let hero = heroConfig {
-                        ProFeatureHeroCard(reduceMotion: reduceMotion,
+                        ProFeatureHeroCard(reduceMotion: reduceMotion, compact: tight,
                                            icon: hero.icon, title: hero.title,
                                            freeLabel: hero.free, proLabel: hero.pro)
                             .padding(.horizontal, 24)
@@ -143,7 +208,7 @@ struct ProUpgradeView: View {
                     }
                     .padding(.horizontal, 20)
 
-                    Spacer(minLength: 8)
+                    Spacer(minLength: tight ? 4 : 8)
 
                     ProCTAStrip(compact: false, onDismiss: { dismiss() })
 
@@ -159,10 +224,6 @@ struct ProUpgradeView: View {
                     legalFooter
                         .padding(.bottom, 10)
                 }
-                .frame(width: geo.size.width)
-                .frame(minHeight: geo.size.height)
-            }
-        }
     }
 
     // MARK: - Comparison sheet (deliberate "see all Pro" — high intent)
@@ -177,7 +238,14 @@ struct ProUpgradeView: View {
     /// smallest devices / large Dynamic Type.
     private var comparisonCardPortrait: some View {
         ScrollView {
-            VStack(spacing: 14) {
+            comparisonPortraitStack(tight: false)
+        }
+    }
+
+    /// The comparison sheet's column; `tight` as in `contextualPortraitStack`
+    /// (the header closer to the top, the table's rows closer together).
+    private func comparisonPortraitStack(tight: Bool) -> some View {
+            VStack(spacing: tight ? 10 : 14) {
                 // Header slightly smaller than before (headline + a 22pt crown)
                 // in exchange for more air around it, keeping the no-scroll fit.
                 HStack(spacing: 8) {
@@ -186,10 +254,10 @@ struct ProUpgradeView: View {
                         .font(.headline)
                         .foregroundStyle(ProPalette.crownGradient)
                 }
-                .padding(.top, 24)
-                .padding(.bottom, 6)
+                .padding(.top, tight ? 12 : 24)
+                .padding(.bottom, tight ? 2 : 6)
 
-                comparisonTable(rowPadding: 3, rowSpacing: 4)
+                comparisonTable(rowPadding: tight ? 2 : 3, rowSpacing: tight ? 3 : 4)
                     .padding(.vertical, 12)
                     .background(proCardSurface)
                     .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
@@ -205,7 +273,6 @@ struct ProUpgradeView: View {
                 legalFooter
                     .padding(.bottom, 10)
             }
-        }
     }
 
     // MARK: - Session-milestone sheet (no single feature — sell the whole bundle)
@@ -215,7 +282,14 @@ struct ProUpgradeView: View {
     /// headline.
     private var sessionMilestonePortrait: some View {
         ScrollView {
-            VStack(spacing: 22) {
+            milestonePortraitStack(tight: false)
+        }
+    }
+
+    /// The milestone sheet's column; `tight` as in `contextualPortraitStack`
+    /// (the bundle card in its dense form, its short labels).
+    private func milestonePortraitStack(tight: Bool) -> some View {
+            VStack(spacing: tight ? 12 : 22) {
                 VStack(spacing: 8) {
                     Text(headline)
                         .font(.title3.bold())
@@ -228,13 +302,13 @@ struct ProUpgradeView: View {
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(.top, 28)
+                .padding(.top, tight ? 16 : 28)
                 .padding(.horizontal, 28)
 
-                bundleCard()
+                bundleCard(dense: tight)
                     .padding(.horizontal, 24)
 
-                Spacer(minLength: 12)
+                Spacer(minLength: tight ? 6 : 12)
 
                 ProCTAStrip(compact: false, onDismiss: { dismiss() })
                     .padding(.bottom, 8)
@@ -242,6 +316,365 @@ struct ProUpgradeView: View {
                 legalFooter
                     .padding(.bottom, 16)
             }
+    }
+
+    // MARK: - First-session card (1.3.6, his decision of 2026-12-05)
+
+    /// The card's lines, from what the player did (`FirstSessionProCard`).
+    /// Each names what Pro adds AGAINST what the player has free, where there
+    /// is a free amount to compare (rewind, slots). Four lines only, so the
+    /// full line is kept at the compact sizes too (landscape, the Duo):
+    /// `shortText` drops exactly the "(you have 5)" the card is built on.
+    private var firstSessionBenefits: [Benefit] {
+        guard case .firstSessionCard(let usage) = context else { return [] }
+        return FirstSessionProCard.benefits(for: usage).map { line in
+            let icon: String, text: String
+            switch line {
+            case .rewind:
+                icon = "backward.fill"; text = NSLocalizedString("prompt.firstSession.rewind", comment: "")
+            case .slots:
+                icon = "tray.2"; text = NSLocalizedString("prompt.firstSession.slots", comment: "")
+            case .speeds:
+                icon = "gauge.high"; text = NSLocalizedString("prompt.firstSession.speeds", comment: "")
+            case .controls:
+                icon = "gamecontroller"; text = NSLocalizedString("prompt.firstSession.controls", comment: "")
+            case .cheats:
+                icon = allBenefits[3].icon; text = allBenefits[3].text
+            }
+            return Benefit(icon: icon, text: text, shortText: text)
+        }
+    }
+
+    /// The free promise first (title, then the line saying what stays free),
+    /// then "Pro adds" and the player's lines in the bundle card's look.
+    private func firstSessionHeader(tight: Bool) -> some View {
+        VStack(spacing: 8) {
+            Text(headline)
+                .font(tight ? .title3.bold() : .title2.bold())
+                .foregroundStyle(ProPalette.crownGradient)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(subtitle)
+                .font(.subheadline)
+                .foregroundStyle(.white.opacity(0.85))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.top, tight ? 16 : 28)
+        .padding(.horizontal, 28)
+    }
+
+    /// The player's lines are what sells this card (each built from what they
+    /// did, "you have 5"), so upright on a full sheet it takes the room:
+    /// `dense` is the landscape and Duo-tight form, otherwise the large one
+    /// (his review of 2026-12-09: the empty band above the buy buttons).
+    private func firstSessionCard(dense: Bool) -> some View {
+        VStack(alignment: .leading, spacing: dense ? 10 : 17) {
+            Text(NSLocalizedString("prompt.firstSession.lead", comment: ""))
+                .font(dense ? .subheadline.weight(.semibold) : .callout.weight(.semibold))
+                .foregroundStyle(.white.opacity(0.8))
+                .frame(maxWidth: .infinity, alignment: .center)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            if dense {
+                benefitRows(firstSessionBenefits, compact: true)
+            } else {
+                firstSessionLargeRows
+            }
+        }
+        .padding(.vertical, dense ? 14 : 24)
+        .padding(.horizontal, dense ? 16 : 22)
+        .frame(maxWidth: .infinity)
+        .background(proCardSurface)
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(proCardBorder)
+        .shadow(color: Color(red: 0.45, green: 0.2, blue: 0.85).opacity(dense ? 0.22 : 0.35),
+                radius: dense ? 7 : 14, y: dense ? 4 : 6)
+    }
+
+    /// `benefitRows` half a size up (his review of 2026-12-09: the full size
+    /// up was too big), for this card only: the other sheets' lists keep
+    /// their metrics.
+    private var firstSessionLargeRows: some View {
+        VStack(alignment: .leading, spacing: 15) {
+            ForEach(firstSessionBenefits, id: \.text) { benefit in
+                HStack(spacing: 13) {
+                    ZStack {
+                        Circle().fill(ProPalette.gold.opacity(0.12))
+                        Circle().strokeBorder(ProPalette.gold.opacity(0.35), lineWidth: 1)
+                        Image(systemName: benefit.icon)
+                            .font(.system(size: 17, weight: .medium))
+                            .foregroundStyle(ProPalette.crownGradient)
+                    }
+                    .frame(width: 38, height: 38)
+                    Text(benefit.text)
+                        .font(.callout.weight(.medium))
+                        .foregroundStyle(.white.opacity(0.9))
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+    }
+
+    /// Where Pro stays afterwards, so "Not now" costs the player nothing.
+    private var firstSessionFootnote: some View {
+        Text(NSLocalizedString("prompt.firstSession.footer", comment: ""))
+            .font(.footnote)
+            .foregroundStyle(.white.opacity(0.6))
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 28)
+    }
+
+    private var firstSessionPortrait: some View {
+        GeometryReader { geo in
+            ScrollView {
+                firstSessionPortraitStack(tight: false)
+                    .frame(width: geo.size.width)
+                    .frame(minHeight: geo.size.height)
+            }
+        }
+    }
+
+    /// The promise at the top, the plans at the bottom, and the card with its
+    /// footnote centred in the height between them (his review of
+    /// 2026-12-09): two equal flexible spacers. The tight form (a short Duo
+    /// sheet) keeps its packed column.
+    private func firstSessionPortraitStack(tight: Bool) -> some View {
+        VStack(spacing: tight ? 12 : 20) {
+            firstSessionHeader(tight: tight)
+            if !tight { Spacer(minLength: 0) }
+            firstSessionCard(dense: tight)
+                .padding(.horizontal, 24)
+            firstSessionFootnote
+            Spacer(minLength: tight ? 6 : 0)
+            ProCTAStrip(compact: false, onDismiss: { dismiss() })
+                .padding(.bottom, 8)
+            legalFooter
+                .padding(.bottom, 16)
+        }
+    }
+
+    /// On its side: the promise, the player's lines and the footnote on the
+    /// LEFT, the plans on the RIGHT, as the milestone sheet splits.
+    private var landscapeFirstSessionCard: some View {
+        HStack(spacing: 0) {
+            ScrollView {
+                VStack(spacing: 14) {
+                    firstSessionHeader(tight: true)
+                    firstSessionCard(dense: true)
+                        .padding(.horizontal, 16)
+                    // Under "Pro adds" (his review of 2026-12-09), the
+                    // right column holding the plans only.
+                    firstSessionFootnote
+                }
+                .padding(.bottom, 16)
+            }
+            .frame(maxWidth: .infinity)
+
+            VStack(spacing: 0) {
+                Spacer(minLength: 12)
+                Divider().background(Color.white.opacity(0.08))
+                ScrollView {
+                    VStack(spacing: 0) {
+                        ProCTAStrip(compact: true, onDismiss: { dismiss() })
+                            .padding(.top, 8).padding(.bottom, 4)
+                        legalFooter.padding(.bottom, 8)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity)
+        }
+    }
+
+    // MARK: - "Use your whole screen" (customizeControls, 1.3.6 part B)
+
+    /// The title, then the line on what a layout of one's own does (place
+    /// anything anywhere, any size and opacity).
+    private func showcaseHeader(_ content: ControlsShowcase.Content, tight: Bool) -> some View {
+        VStack(spacing: 8) {
+            Text(DeviceWording.string("prompt.controls.showcase.title"))
+                .font(.title3.bold())
+                .foregroundStyle(ProPalette.crownGradient)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(NSLocalizedString("prompt.controls.showcase.subtitle", comment: ""))
+                .font(.subheadline)
+                .foregroundStyle(.white.opacity(0.85))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.top, tight ? 14 : 24)
+        .padding(.horizontal, 24)
+    }
+
+    /// The time-saver, naming the console (his copy of 2026-12-09), right
+    /// above the picture it points to ("below").
+    private func showcaseReady(_ content: ControlsShowcase.Content) -> some View {
+        showcaseLine(icon: "sparkles",
+                     text: String(format: NSLocalizedString("prompt.controls.showcase.ready", comment: ""),
+                                  ConsoleChoiceList.name(content.system)))
+    }
+
+    /// The device's windows under their name, "Retro Pal Pro layout".
+    private func showcaseMockup(_ content: ControlsShowcase.Content) -> some View {
+        VStack(spacing: 6) {
+            Text(NSLocalizedString("prompt.controls.showcase.label", comment: ""))
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(ProPalette.crownGradient)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            ControlsShowcaseStrip(content: content)
+        }
+    }
+
+    /// Remapping, the secondary line (his call, 12-07), under the picture.
+    private var showcaseRemap: some View {
+        showcaseLine(icon: "gamecontroller", text: NSLocalizedString("prompt.controls.showcase.remap", comment: ""))
+    }
+
+    private func showcaseLine(icon: String, text: String) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: icon)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(ProPalette.crownGradient)
+                .frame(width: 22)
+            Text(text)
+                .font(.footnote)
+                .foregroundStyle(.white.opacity(0.8))
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func showcasePortrait(_ content: ControlsShowcase.Content) -> some View {
+        GeometryReader { geo in
+            ScrollView {
+                showcasePortraitStack(content, tight: false)
+                    .frame(width: geo.size.width)
+                    .frame(minHeight: geo.size.height)
+            }
+        }
+    }
+
+    /// Upright: the header, the time-saver line, the device's windows under
+    /// their name (the upright one beside the one on its side for the DS and
+    /// the 3DS), remapping, the offer.
+    private func showcasePortraitStack(_ content: ControlsShowcase.Content, tight: Bool) -> some View {
+        VStack(spacing: tight ? 12 : 18) {
+            showcaseHeader(content, tight: tight)
+            showcaseReady(content)
+                .padding(.horizontal, 28)
+            showcaseMockup(content)
+                .frame(maxHeight: tight ? 220 : 280)
+                .padding(.horizontal, 20)
+            showcaseRemap
+                .padding(.horizontal, 28)
+            Spacer(minLength: tight ? 6 : 10)
+            ProCTAStrip(compact: false, onDismiss: { dismiss() })
+            Button {
+                showComparison = true
+            } label: {
+                Text(NSLocalizedString("pro.seeAllBenefits", comment: ""))
+                    .font(.subheadline)
+                    .foregroundColor(.white.opacity(0.65))
+                    .underline()
+            }
+            legalFooter
+                .padding(.bottom, 10)
+        }
+    }
+
+    /// On its side: the header, the windows and the lines on the LEFT, the
+    /// offer on the RIGHT. Fixed shares of the width (58 / 42): with two
+    /// flexible columns the showcase took the room first and squeezed the
+    /// buy buttons to a sliver (his device check, 2026-12-09). Each column
+    /// is centred when it fits and scrolls when it does not, so the offer is
+    /// whole on the smallest phone and at large text sizes.
+    private func landscapeShowcase(_ content: ControlsShowcase.Content) -> some View {
+        GeometryReader { outer in
+            let leftWidth = outer.size.width * 0.58
+            HStack(spacing: 0) {
+                ScrollView {
+                    VStack(spacing: 12) {
+                        showcaseHeader(content, tight: true)
+                        showcaseReady(content)
+                            .padding(.horizontal, 20)
+                        showcaseMockup(content)
+                            .frame(maxHeight: max(140, outer.size.height * 0.48))
+                            .padding(.horizontal, 16)
+                        showcaseRemap
+                            .padding(.horizontal, 20)
+                    }
+                    .padding(.vertical, 12)
+                    .frame(width: leftWidth)
+                    .frame(minHeight: outer.size.height)
+                }
+                .frame(width: leftWidth)
+
+                ScrollView {
+                    VStack(spacing: 10) {
+                        AnimatedCrown(size: 26)
+                        Text(NSLocalizedString("prompt.generic.title", comment: ""))
+                            .font(.headline)
+                            .foregroundStyle(ProPalette.crownGradient)
+                        ProCTAStrip(compact: true, onDismiss: { dismiss() })
+                        Button {
+                            showComparison = true
+                        } label: {
+                            Text(NSLocalizedString("pro.seeAllBenefits", comment: ""))
+                                .font(.footnote)
+                                .foregroundColor(.white.opacity(0.65))
+                                .underline()
+                        }
+                        legalFooter
+                    }
+                    .padding(.vertical, 14)
+                    .frame(width: outer.size.width - leftWidth)
+                    .frame(minHeight: outer.size.height)
+                }
+                .frame(width: outer.size.width - leftWidth)
+                .background(Color.white.opacity(LandscapeChrome.cardFill * 0.5))
+                .overlay(alignment: .leading) {
+                    Rectangle().fill(Color.white.opacity(LandscapeChrome.cardStroke)).frame(width: 1)
+                }
+            }
+        }
+    }
+
+    // MARK: - iPhone Duo, upright sheets
+
+    /// The upright sheets on the iPhone Duo (review 2026-11-27): the column
+    /// as on an iPhone when it fits the sheet, else its tighter form, and
+    /// only then a scroll, which then starts with the offer and the buy
+    /// buttons and leaves Restore, the benefits link and the legal links
+    /// under the fold (his rule: those may need a scroll).
+    @ViewBuilder
+    private var duoPortraitLayout: some View {
+        GeometryReader { geo in
+            ViewThatFits(in: .vertical) {
+                duoPortraitStack(tight: false).frame(width: geo.size.width)
+                duoPortraitStack(tight: true).frame(width: geo.size.width)
+                ScrollView {
+                    duoPortraitStack(tight: true).frame(width: geo.size.width)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func duoPortraitStack(tight: Bool) -> some View {
+        if case .firstSessionCard = context {
+            firstSessionPortraitStack(tight: tight)
+        } else if let showcase {
+            showcasePortraitStack(showcase, tight: tight)
+        } else if heroConfig != nil {
+            contextualPortraitStack(tight: tight)
+        } else if context == .tappedLockedFeature {
+            comparisonPortraitStack(tight: tight)
+        } else {
+            milestonePortraitStack(tight: tight)
         }
     }
 
@@ -347,7 +780,11 @@ struct ProUpgradeView: View {
 
     @ViewBuilder
     private var landscapeLayout: some View {
-        if heroConfig != nil {
+        if case .firstSessionCard = context {
+            landscapeFirstSessionCard
+        } else if let showcase {
+            landscapeShowcase(showcase)
+        } else if heroConfig != nil {
             landscapeContextualCard
         } else if context == .tappedLockedFeature {
             landscapeComparisonCard
@@ -678,6 +1115,8 @@ struct ProUpgradeView: View {
             return NSLocalizedString("prompt.filters.title", comment: "")
         case .externalDisplay:
             return NSLocalizedString("prompt.externalDisplay.title", comment: "")
+        case .firstSessionCard:
+            return NSLocalizedString("prompt.firstSession.title", comment: "")
         }
     }
 
@@ -709,6 +1148,8 @@ struct ProUpgradeView: View {
             return NSLocalizedString("prompt.filters.subtitle", comment: "")
         case .externalDisplay:
             return DeviceWording.string("prompt.externalDisplay.subtitle")
+        case .firstSessionCard:
+            return NSLocalizedString("prompt.firstSession.subtitle", comment: "")
         }
     }
 
@@ -754,7 +1195,7 @@ struct ProUpgradeView: View {
             return ("airplayvideo",
                     NSLocalizedString("pro.benefit.externalDisplay.short", comment: ""),
                     nil, "✓")
-        case .sessionMilestone, .tappedLockedFeature:
+        case .sessionMilestone, .tappedLockedFeature, .firstSessionCard:
             return nil
         }
     }
@@ -813,7 +1254,7 @@ struct ProUpgradeView: View {
         case .customSkins:                     return allBenefits[5]
         case .videoFilters:                    return allBenefits[6]
         case .externalDisplay:                 return allBenefits[7]
-        case .sessionMilestone, .tappedLockedFeature:
+        case .sessionMilestone, .tappedLockedFeature, .firstSessionCard:
             return nil
         }
     }

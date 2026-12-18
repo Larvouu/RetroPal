@@ -34,6 +34,8 @@ struct RetroStoryLandscapeScaffold<Summary: View, Cards: View>: View {
     /// An iPad window: a wider summary column, a capped column of cards.
     @TabletSurface private var isTablet
     @Environment(\.surfaceSafeAreaInsets) private var surfaceInsets
+    /// The iPhone Duo window, nil on every other device (review 2026-11-27).
+    @Environment(\.duoWindow) private var duoWindow
     /// Observed so a theme change repaints this surface.
     @ObservedObject private var themeStore = LandscapeThemeStore.shared
 
@@ -47,6 +49,7 @@ struct RetroStoryLandscapeScaffold<Summary: View, Cards: View>: View {
                 VStack(spacing: 0) {
                     topBar
                         .padding(.horizontal, 24)
+                        .duoBarClearsStatusColumn(duoWindow, insets: insets)
                         .padding(.top, LandscapeChrome.barTopPadding(tablet: isTablet, insets: insets))
                     Group {
                         if LandscapeChrome.isStacked(tablet: isTablet, size: size) {

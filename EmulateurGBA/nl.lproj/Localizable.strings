@@ -98,10 +98,9 @@
 "settings.players.header" = "Spelers";
 "settings.players.footer" = "Speler 1 speelt op de consoles voor één speler en bedient de menu's. Druk op een knop van een controller om zijn rij te laten oplichten en wijzig de volgorde met de pijlen. Een controller die de verbinding verbreekt en terugkomt, sluit achteraan aan.";
 "settings.controls.controllerActive.footer" = "Er is een controller verbonden, dus de aanraakinstellingen hierboven zijn uitgeschakeld.";
-"settings.controls.dpad.footer" = "De keuzes voor D-pad/joystick en clipknop gelden voor de standaardindeling. Elk eigen profiel heeft zijn eigen D-pad/joystick-keuze, en de clipknop blijft er altijd zichtbaar.";
+"settings.controls.dpad.footer" = "De keuze voor D-pad/joystick geldt voor de standaardindeling. Elk eigen profiel heeft zijn eigen keuze.";
 "settings.dpad" = "D-Pad";
 "settings.joystick" = "Joystick";
-"settings.clipButton" = "Clipknop";
 "details.playAsP2" = "Speel als Speler 2";
 "details.playAsP2.caption" = "Jij speelt Speler 2, met de aanraakbediening of je controller, en het spel speelt Speler 1: oefen vanaf de andere kant tegen de computer. Een tweede controller speelt Speler 1.";
 "settings.nds.swapScreens" = "Schermen wisselen";
@@ -371,6 +370,32 @@
 "remap.action.clip" = "Clip";
 "remap.clear" = "Wissen";
 "remap.actions.footer" = "Deze sneltoetsen hebben standaard geen knop. Wijs er een toe om ze te gebruiken. Vooruitspoelen geldt zolang je de knop vasthoudt. Veeg over een rij om die te wissen.";
+"ff.button.a11y" = "Vooruitspoelen";
+"ff.toast.hint" = "%@ · Houd vast om je snelheden te kiezen";
+"ff.picker.title" = "Vooruitspoelen";
+"ff.picker.caption" = "Eén tik op de knop wisselt tussen deze twee snelheden.";
+"ff.picker.normal" = "Normale snelheid";
+"ff.picker.fast" = "Snelle snelheid";
+"ff.picker.proLine" = "Met Retro Pal Pro kies je zelf twee snelheden, van 0,25x tot 4x.";
+"ff.picker.manage" = "Snelheden beheren";
+"overlay.screenControls" = "Scherm en bediening";
+"layout.retroPal.use" = "Retro Pal Pro-indeling gebruiken";
+"layout.retroPal.name" = "Retro Pal Pro";
+"layout.chooser.caption" = "De indelingen voor deze console. Tik op een indeling om die te gebruiken, het spel past zich meteen aan.";
+"layout.chooser.original" = "Oorspronkelijke indeling";
+"layout.chooser.original.caption" = "De oorspronkelijke knoppen, met de skin van je keuze.";
+"layout.chooser.retroPal.caption" = "Kant-en-klaar van Retro Pal voor deze console, op dit toestel.";
+"layout.chooser.mine" = "Jouw indelingen";
+"layout.chooser.edit" = "Deze bewerken";
+"layout.chooser.copyEdit" = "Kopie maken en bewerken";
+"layout.chooser.copyCreated" = "Indeling %@ gemaakt";
+"layout.chooser.create" = "Maak je eigen";
+"prompt.controls.showcase.title" = "Gebruik het hele scherm van je iPhone";
+"prompt.controls.showcase.title.ipad" = "Gebruik het hele scherm van je iPad";
+"prompt.controls.showcase.subtitle" = "Zet het scherm en elke knop waar je wilt, zo groot en zo doorzichtig als je wilt.";
+"prompt.controls.showcase.ready" = "Voor %@ staat de Retro Pal Pro-indeling hieronder klaar: één tik en het is gebeurd.";
+"prompt.controls.showcase.label" = "Retro Pal Pro-indeling";
+"prompt.controls.showcase.remap" = "Wijs ook de knoppen van je controller opnieuw toe.";
 "settings.remapKeyboard" = "Toetsenbordtoetsen opnieuw toewijzen";
 "keyremap.directions.header" = "Richtingen";
 "keyremap.buttons.header" = "Knoppen";
@@ -386,6 +411,8 @@
 "layout.default" = "Standaard";
 "layout.presets" = "Voorinstellingen";
 "layout.presets.footer" = "Draai je apparaat in de editor om de liggende indeling apart aan te passen.";
+"layout.rename.title" = "Voorinstelling hernoemen";
+"layout.presets.renameHint" = "Houd een voorinstelling ingedrukt om de naam te wijzigen.";
 "layout.newPreset" = "Nieuwe voorinstelling";
 "layout.newPreset.title" = "Nieuwe voorinstelling";
 "layout.newPreset.namePlaceholder" = "Naam voorinstelling";
@@ -397,6 +424,7 @@
 "layout.editor.reset.message" = "Alle knoppen en schermen in de huidige stand worden teruggezet naar hun standaardpositie, -grootte en -doorzichtigheid.";
 "layout.editor.show" = "Tonen";
 "layout.editor.hide" = "Verbergen";
+"layout.editor.rotate" = "Draaien";
 "layout.editor.hint" = "Tik op een knop of een scherm om die te bewerken. Sleep om te verplaatsen, knijp om de grootte te wijzigen.";
 "layout.editor.cannotHide" = "De menu- en clipknop blijven altijd zichtbaar, zodat je op elk moment kunt pauzeren en opnemen.";
 "layout.editor.size" = "Grootte";
@@ -805,28 +833,26 @@
 "externalDisplay.idle.hint.ipad" = "Start een game op je iPad";
 
 /* --- What's New, rewritten each release --- */
-"whatsnew.s1.title" = "De Nintendo 3DS";
-"whatsnew.s1.b1" = "Nintendo 3DS-games speel je nu in Retro Pal, gratis voor iedereen: beide schermen, het touchscreen, de draaiknop en de C-stick van de New 3DS op de rechterstick van een controller.";
-"whatsnew.s1.b2" = "Saves, savestates, terugspoelen en officiële hoezen werken vanaf dag één. Games die de camera, de microfoon of beweging gebruiken, gebruiken die van je iPhone.";
-"whatsnew.s1.b3" = "Cheatcodes en eigen skins voor de 3DS met {PRO}, zoals op elke console.";
-"whatsnew.s1.b4" = "RetroAchievements ondersteunt geen enkele 3DS-game, dus 3DS-games hebben geen prestaties.";
-"whatsnew.s2.title" = "Retro story";
-"whatsnew.s2.b1" = "Jouw verhaal als gamer op één pagina: je speeltijd, je meest gespeelde games, je consoles in een ring en je speeldagen. Je geschiedenis blijft op elk apparaat bewaard en volgt je via iCloud.";
-"whatsnew.s2.b2" = "Badges markeren de stappen van je verhaal, van je eerste game tot duizend uur. Verdien je er een, dan verschijnt hij boven in beeld, met een eigen geluid.";
-"whatsnew.s2.b3" = "In december je jaaroverzicht: een paar schermen om door te swipen, elk klaar om als afbeelding te delen.";
-"whatsnew.s3.title" = "Look en bediening";
-"whatsnew.s3.b1" = "De Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS, Super Nintendo en NES hebben nu een echt gegoten kruisje, in de vorm van dat van de console.";
-"whatsnew.s3.b2" = "Klassiek heeft nu dezelfde bibliotheek als de andere looks, op zijn effen zwarte achtergrond.";
-"whatsnew.s3.b3" = "De RetroAchievements-pagina is overzichtelijker: eerst je profiel en je laatste prestaties, dan je games, en een tik opent de pagina van een game.";
-"whatsnew.s3.b4" = "Op de iPad zitten het kruisje en de knoppen van elke console nu onderaan tegen de randen, waar je duimen rusten.";
-"whatsnew.s4.title" = "En verder";
-"whatsnew.s4.b1" = "Importeer games uit .7z-, .rar-, .tar-, .gz- en .xz-archieven, niet alleen uit .zip.";
-"whatsnew.s4.b2" = "PlayStation- en PSP-games importeren betrouwbaarder: schijfbestanden met afwijkende hoofdletters, ZIP-archieven boven 4 GB en de echte naam van een PSP-game uit zijn EBOOT.";
-"whatsnew.s4.b3" = "Crasht een PSP-game in de emulator, dan zegt Retro Pal dat nu, in plaats van te bevriezen.";
-"whatsnew.s4.b4" = "De Gamemodus van iOS gaat aan als je speelt, voor minder vertraging met Bluetooth-controllers en AirPods.";
-"whatsnew.s4.b5" = "Retro Pal vraagt om bevestiging voordat een game uit de bibliotheek wordt verwijderd.";
-"whatsnew.s4.b6" = "Op een toetsenbord drukken 1 en 2 het tweede paar schouderknoppen in: ZL en ZR op de 3DS, L2 en R2 op de PlayStation, Z op de Nintendo 64.";
-"whatsnew.s4.b7" = "Super Nintendo-, NES-, Master System- en Game Gear-games met accenten of Japanse tekens in hun naam bewaren nu hun saves in de game.";
+"whatsnew.s1.title" = "iPhone Duo";
+"whatsnew.s1.b1" = "Retro Pal is gemaakt voor de iPhone Duo: alle dertien consoles spelen op het buitenscherm en op het grote binnenscherm, rechtop of op zijn kant, met de bediening op elk scherm waar je duimen zitten.";
+"whatsnew.s1.b2" = "Met een controller vult het spel het hele scherm.";
+"whatsnew.s1.b3" = "Je eigen indeling voor elk scherm van de iPhone Duo met {PRO}, zodat een indeling die je op het ene scherm maakt nooit wordt uitgerekt op het andere.";
+"whatsnew.s2.title" = "Een nieuw logo";
+"whatsnew.s2.b1" = "Retro Pal heeft een nieuw logo: een controller van voxels tegen een sterrenhemel. Je ziet het op je beginscherm, op de skins van de consoles en op de afbeeldingen die je deelt.";
+"whatsnew.s3.title" = "Vooruitspoelen op de console";
+"whatsnew.s3.b1" = "Op de console zit nu een knop om vooruit te spoelen, waar de clipknop zat: één tik wisselt tussen je normale en je snelle snelheid, en ingedrukt houden laat je beide kiezen. Brandt hij, dan krijgt hij de kleur van de skin van je console.";
+"whatsnew.s3.b2" = "Twee snelheden naar keuze, van 0,25x tot 4x, met {PRO}.";
+"whatsnew.s3.b3" = "Een clip opnemen blijft één tik verder, in het pauzemenu.";
+"whatsnew.s4.title" = "Scherm en bediening";
+"whatsnew.s4.b1" = "Een nieuwe knop in het pauzemenu: Scherm en bediening.";
+"whatsnew.s4.b2" = "Kies je indeling meteen in het spel, wissel tussen je eigen indelingen, of neem de kant-en-klare Retro Pal Pro-indeling van Retro Pal, voor elke console op iPhone, met {PRO}.";
+"whatsnew.s4.b3" = "Draai in Bediening aanpassen L, R, ZL, ZR en de andere schouderknoppen een kwartslag, terwijl hun letters rechtop blijven, en hernoem een indeling door die ingedrukt te houden, met {PRO}.";
+"whatsnew.s5.title" = "Verder";
+"whatsnew.s5.b1" = "De dertien consoles hebben overal in de app nieuwe tekeningen.";
+"whatsnew.s5.b2" = "Als de bibliotheek één console toont, toont de sorteerknop die console.";
+"whatsnew.s5.b3" = "Nintendo 3DS: spellen die om een Mii vragen, vinden er nu een.";
+"whatsnew.s5.b4" = "Nintendo 3DS: de handleidingknop van een spel laat het niet meer vastlopen.";
+"whatsnew.s5.b5" = "Nintendo 3DS: sommige spellen lopen niet meer vast nadat je je naam hebt ingevoerd.";
 
 /* RetroAchievements - a set that is attached but contributed no rows */
 "ra.dashboard.set.empty" = "Er zijn geen prestaties uit deze reeks geladen.";
@@ -929,3 +955,13 @@
 "story.year.daysSince" = "%1$@ speeldagen sinds %2$@";
 
 "story.badge.new" = "Nieuwe badge";
+
+/* First-session Pro card (1.3.6) */
+"prompt.firstSession.title" = "Retro Pal is gratis, en dat blijft zo";
+"prompt.firstSession.subtitle" = "13 consoles, elke game die je toevoegt, geen reclame, geen tijdslimiet.";
+"prompt.firstSession.lead" = "Wil je verder gaan? Pro voegt toe:";
+"prompt.firstSession.rewind" = "30 seconden terugspoelen (je hebt er 5)";
+"prompt.firstSession.slots" = "5 opslagslots (je hebt er 2)";
+"prompt.firstSession.speeds" = "Elke snelheid, van 0,25× tot 4×";
+"prompt.firstSession.controls" = "Je eigen controllerindeling en knoptoewijzing";
+"prompt.firstSession.footer" = "Je vindt Pro altijd terug in Instellingen.";

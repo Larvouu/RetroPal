@@ -98,10 +98,9 @@
 "settings.players.header" = "Players";
 "settings.players.footer" = "Player 1 plays the one-player consoles and controls the menus. Press a button on a controller to light up its row, then use the arrows to change the order. A controller that disconnects and comes back joins at the end.";
 "settings.controls.controllerActive.footer" = "A controller is connected, so the touch-control settings above are turned off.";
-"settings.controls.dpad.footer" = "The D-Pad/Joystick and clip-button choices apply to the default layout. Each custom preset has its own D-Pad/Joystick choice, and its clip button always stays visible.";
+"settings.controls.dpad.footer" = "The D-Pad/Joystick choice applies to the default layout. Each custom preset has its own.";
 "settings.dpad" = "D-Pad";
 "settings.joystick" = "Joystick";
-"settings.clipButton" = "Clip button";
 "details.playAsP2" = "Play as Player 2";
 "details.playAsP2.caption" = "You play Player 2, with the touch controls or your controller, and the game runs Player 1: practise against the computer from the other side. A second controller plays Player 1.";
 "settings.nds.swapScreens" = "Swap screens";
@@ -369,6 +368,32 @@
 "remap.action.clip" = "Clip";
 "remap.clear" = "Clear";
 "remap.actions.footer" = "These shortcuts have no button by default. Assign one to use them; fast forward applies while the button is held. Swipe a row to clear it.";
+"ff.button.a11y" = "Fast forward";
+"ff.toast.hint" = "%@ · Hold to choose your speeds";
+"ff.picker.title" = "Fast forward";
+"ff.picker.caption" = "One tap on the button switches between these two speeds.";
+"ff.picker.normal" = "Normal speed";
+"ff.picker.fast" = "Fast speed";
+"ff.picker.proLine" = "Retro Pal Pro lets you pick any two speeds, from 0.25x to 4x.";
+"ff.picker.manage" = "Manage speeds";
+"overlay.screenControls" = "Screen and controls";
+"layout.retroPal.use" = "Use the Retro Pal Pro layout";
+"layout.retroPal.name" = "Retro Pal Pro";
+"layout.chooser.caption" = "The layouts for this console. Tap one to use it, the game updates right away.";
+"layout.chooser.original" = "Original layout";
+"layout.chooser.original.caption" = "The original buttons, with the skin of your choice.";
+"layout.chooser.retroPal.caption" = "Ready-made by Retro Pal for this console, on this device.";
+"layout.chooser.mine" = "Your layouts";
+"layout.chooser.edit" = "Edit this one";
+"layout.chooser.copyEdit" = "Create a copy and edit";
+"layout.chooser.copyCreated" = "%@ layout created";
+"layout.chooser.create" = "Create your own";
+"prompt.controls.showcase.title" = "Use your whole iPhone screen";
+"prompt.controls.showcase.title.ipad" = "Use your whole iPad screen";
+"prompt.controls.showcase.subtitle" = "Place the screen and every button wherever you want, at the size and opacity you want.";
+"prompt.controls.showcase.ready" = "On %@, the Retro Pal Pro layout below is ready: one tap and it is done.";
+"prompt.controls.showcase.label" = "Retro Pal Pro layout";
+"prompt.controls.showcase.remap" = "Remap your controller's buttons too.";
 "settings.remapKeyboard" = "Reassign Keyboard Keys";
 "keyremap.directions.header" = "Directions";
 "keyremap.buttons.header" = "Buttons";
@@ -384,6 +409,8 @@
 "layout.default" = "Default";
 "layout.presets" = "Presets";
 "layout.presets.footer" = "Rotate your device in the editor to customize landscape layout separately.";
+"layout.rename.title" = "Rename the preset";
+"layout.presets.renameHint" = "Touch and hold a preset to rename it.";
 "layout.newPreset" = "New Preset";
 "layout.newPreset.title" = "New Preset";
 "layout.newPreset.namePlaceholder" = "Preset name";
@@ -395,6 +422,7 @@
 "layout.editor.reset.message" = "This resets every control and screen in the current orientation to its default position, size, and opacity.";
 "layout.editor.show" = "Show";
 "layout.editor.hide" = "Hide";
+"layout.editor.rotate" = "Rotate";
 "layout.editor.hint" = "Tap a control or a screen to edit it. Drag to move, pinch to resize.";
 "layout.editor.cannotHide" = "Menu and Clip always stay visible, so you can pause and record at any time.";
 "layout.editor.size" = "Size";
@@ -802,28 +830,26 @@
 "externalDisplay.idle.hint.ipad" = "Launch a game on your iPad";
 
 /* --- What's New, rewritten each release --- */
-"whatsnew.s1.title" = "The Nintendo 3DS";
-"whatsnew.s1.b1" = "Nintendo 3DS games play in Retro Pal now, free for everyone: both screens, the touch screen, the circle pad, and the C-stick of the New 3DS on a controller's right stick.";
-"whatsnew.s1.b2" = "Saves, save states, rewind and official box art work from the first day. Games that use the camera, the microphone or motion use your phone's.";
-"whatsnew.s1.b3" = "Cheat codes and custom skins for the 3DS with {PRO}, as on every console.";
-"whatsnew.s1.b4" = "RetroAchievements does not support any 3DS game, so 3DS games have no achievements.";
-"whatsnew.s2.title" = "Retro story";
-"whatsnew.s2.b1" = "Your story as a gamer on one page: the time you played, your most played games, your consoles in a ring, and your days of play. Your history is kept on each device and follows you through iCloud.";
-"whatsnew.s2.b2" = "Badges mark the steps of your story, from your first game to a thousand hours. When you earn one, it is announced at the top of the screen, with its own sound.";
-"whatsnew.s2.b3" = "Every December, your year in review: a few screens to swipe through, each one ready to share as an image.";
-"whatsnew.s3.title" = "Look and controls";
-"whatsnew.s3.b1" = "The Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS, Super Nintendo and NES now have a real moulded D-pad, shaped like the console's own.";
-"whatsnew.s3.b2" = "Classic now has the same library as the other looks, on its plain black ground.";
-"whatsnew.s3.b3" = "The RetroAchievements page is clearer: your profile and your latest achievements first, then your games, and a tap opens a game's page.";
-"whatsnew.s3.b4" = "On iPad, every console's D-pad and buttons now sit low against the edges, where your thumbs rest.";
-"whatsnew.s4.title" = "Also";
-"whatsnew.s4.b1" = "Import games from .7z, .rar, .tar, .gz and .xz archives, not only from .zip.";
-"whatsnew.s4.b2" = "PlayStation and PSP games import more reliably: disc files whose names differ in case, ZIP archives over 4 GB, and the real name of a PSP game from its EBOOT.";
-"whatsnew.s4.b3" = "A PSP game that crashes in the emulator now says so, instead of freezing.";
-"whatsnew.s4.b4" = "iOS Game Mode turns on when you play, for less delay on Bluetooth controllers and AirPods.";
-"whatsnew.s4.b5" = "Deleting a game from the library asks first.";
-"whatsnew.s4.b6" = "On a keyboard, 1 and 2 press the second pair of shoulder buttons: ZL and ZR on the 3DS, L2 and R2 on the PlayStation, Z on the Nintendo 64.";
-"whatsnew.s4.b7" = "Super Nintendo, NES, Master System and Game Gear games with an accented or Japanese name now keep their in-game saves.";
+"whatsnew.s1.title" = "iPhone Duo";
+"whatsnew.s1.b1" = "Retro Pal is made for iPhone Duo: all thirteen consoles play on the outer screen and on the large inner screen, upright or on its side, with the controls placed for your thumbs on each.";
+"whatsnew.s1.b2" = "With a controller, the game takes the whole screen.";
+"whatsnew.s1.b3" = "Your own layout for each screen of the iPhone Duo with {PRO}, so a layout made on one screen is never stretched onto the other.";
+"whatsnew.s2.title" = "A new logo";
+"whatsnew.s2.b1" = "Retro Pal has a new logo: a voxel controller on a starry sky. You will find it on your home screen, on the consoles' skins and on the images you share.";
+"whatsnew.s3.title" = "Fast forward on the console";
+"whatsnew.s3.b1" = "A fast-forward button now sits on the console, where the clip button was: one tap switches between your normal speed and your fast speed, and holding it lets you choose both. Lit, it takes the colour of your console's skin.";
+"whatsnew.s3.b2" = "Any two speeds, from 0.25x to 4x, with {PRO}.";
+"whatsnew.s3.b3" = "Recording a clip stays one tap away, in the pause menu.";
+"whatsnew.s4.title" = "Screen and controls";
+"whatsnew.s4.b1" = "A new button in the pause menu: Screen and controls.";
+"whatsnew.s4.b2" = "Choose your layout right in the game, switch between yours, or take the Retro Pal Pro layout ready-made by Retro Pal, for every console on iPhone, with {PRO}.";
+"whatsnew.s4.b3" = "In Customize Controls, turn L, R, ZL, ZR and the other shoulder buttons a quarter turn while their letters stay upright, and rename a layout by touching and holding it, with {PRO}.";
+"whatsnew.s5.title" = "Also";
+"whatsnew.s5.b1" = "The thirteen consoles have new drawings everywhere in the app.";
+"whatsnew.s5.b2" = "When the library shows a single console, the sort button shows that console.";
+"whatsnew.s5.b3" = "Nintendo 3DS: games that ask for a Mii now find one.";
+"whatsnew.s5.b4" = "Nintendo 3DS: the manual button of a game no longer freezes it.";
+"whatsnew.s5.b5" = "Nintendo 3DS: some games no longer freeze after you enter your name.";
 
 /* RetroAchievements - a set that is attached but contributed no rows */
 "ra.dashboard.set.empty" = "No achievements from this set are loaded.";
@@ -926,3 +952,13 @@
 "story.year.daysSince" = "%1$@ days played since %2$@";
 
 "story.badge.new" = "New badge";
+
+/* First-session Pro card (1.3.6) */
+"prompt.firstSession.title" = "Retro Pal is free, and it stays free";
+"prompt.firstSession.subtitle" = "13 consoles, every game you add, no ads, no time limit.";
+"prompt.firstSession.lead" = "If you want to go further, Pro adds:";
+"prompt.firstSession.rewind" = "30 seconds of rewind (you have 5)";
+"prompt.firstSession.slots" = "5 save slots (you have 2)";
+"prompt.firstSession.speeds" = "Every speed, from 0.25× to 4×";
+"prompt.firstSession.controls" = "Your own controller layout and button remapping";
+"prompt.firstSession.footer" = "You'll find Pro anytime in Settings.";

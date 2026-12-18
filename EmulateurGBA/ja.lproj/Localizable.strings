@@ -98,10 +98,9 @@
 "settings.players.header" = "プレイヤー";
 "settings.players.footer" = "プレイヤー1は1人用のゲーム機で遊び、メニューを操作します。コントローラーのボタンを押すとその行が光り、矢印で順番を変えられます。接続が切れて戻ってきたコントローラーは最後になります。";
 "settings.controls.controllerActive.footer" = "コントローラー接続中のため、上のタッチ操作の設定は無効になっています。";
-"settings.controls.dpad.footer" = "十字キー/ジョイスティックとクリップボタンの設定は、デフォルトレイアウトに適用されます。カスタムプリセットにはそれぞれ独自の十字キー/ジョイスティック設定があり、クリップボタンは常に表示されます。";
+"settings.controls.dpad.footer" = "十字キー/ジョイスティックの設定は、デフォルトレイアウトに適用されます。カスタムプリセットにはそれぞれ独自の設定があります。";
 "settings.dpad" = "十字キー";
 "settings.joystick" = "ジョイスティック";
-"settings.clipButton" = "クリップボタン";
 "details.playAsP2" = "2Pでプレイ";
 "details.playAsP2.caption" = "タッチ操作でもコントローラーでも、あなたが2Pを操作し、1Pはゲームが動かします。反対側からコンピューター相手に練習できます。2台目のコントローラーは1Pになります。";
 "settings.nds.swapScreens" = "画面を入れ替える";
@@ -369,6 +368,32 @@
 "remap.action.clip" = "クリップ";
 "remap.clear" = "解除";
 "remap.actions.footer" = "これらのショートカットには初期状態でボタンが割り当てられていません。使うにはボタンを割り当ててください。早送りはボタンを押している間だけ有効です。行をスワイプすると解除できます。";
+"ff.button.a11y" = "早送り";
+"ff.toast.hint" = "%@・長押しで速度を選べます";
+"ff.picker.title" = "早送り";
+"ff.picker.caption" = "ボタンをタップするたびに、この2つの速度が切り替わります。";
+"ff.picker.normal" = "通常の速度";
+"ff.picker.fast" = "早送りの速度";
+"ff.picker.proLine" = "Retro Pal Pro なら、0.25倍から4倍まで好きな2つの速度を選べます。";
+"ff.picker.manage" = "速度を管理";
+"overlay.screenControls" = "画面と操作";
+"layout.retroPal.use" = "Retro Pal Pro のレイアウトを使う";
+"layout.retroPal.name" = "Retro Pal Pro";
+"layout.chooser.caption" = "このゲーム機のレイアウトです。タップするとすぐにゲームに反映されます。";
+"layout.chooser.original" = "オリジナルのレイアウト";
+"layout.chooser.original.caption" = "本来のボタン配置。スキンも自由に選べます。";
+"layout.chooser.retroPal.caption" = "このゲーム機とこの端末に合わせて Retro Pal が用意したレイアウト。";
+"layout.chooser.mine" = "あなたのレイアウト";
+"layout.chooser.edit" = "このレイアウトを編集";
+"layout.chooser.copyEdit" = "コピーを作成して編集";
+"layout.chooser.copyCreated" = "レイアウト「%@」を作成しました";
+"layout.chooser.create" = "自分で作る";
+"prompt.controls.showcase.title" = "iPhone の画面をまるごと使おう";
+"prompt.controls.showcase.title.ipad" = "iPad の画面をまるごと使おう";
+"prompt.controls.showcase.subtitle" = "画面とすべてのボタンを、好きな場所に、好きな大きさと透明度で配置できます。";
+"prompt.controls.showcase.ready" = "%@ 用の Retro Pal Pro レイアウトは下のとおり用意済み。タップひとつで完了です。";
+"prompt.controls.showcase.label" = "Retro Pal Pro のレイアウト";
+"prompt.controls.showcase.remap" = "コントローラーのボタン割り当ても変更できます。";
 "settings.remapKeyboard" = "キーボードのキー割り当て";
 "keyremap.directions.header" = "方向";
 "keyremap.buttons.header" = "ボタン";
@@ -384,6 +409,8 @@
 "layout.default" = "デフォルト";
 "layout.presets" = "プリセット";
 "layout.presets.footer" = "エディタで端末を回転させると、横向きのレイアウトを別に設定できます。";
+"layout.rename.title" = "プリセット名を変更";
+"layout.presets.renameHint" = "プリセットを長押しすると名前を変更できます。";
 "layout.newPreset" = "新規プリセット";
 "layout.newPreset.title" = "新規プリセット";
 "layout.newPreset.namePlaceholder" = "プリセット名";
@@ -395,6 +422,7 @@
 "layout.editor.reset.message" = "現在の向きのすべてのボタンと画面を、デフォルトの位置・サイズ・不透明度に戻します。";
 "layout.editor.show" = "表示";
 "layout.editor.hide" = "非表示";
+"layout.editor.rotate" = "回転";
 "layout.editor.hint" = "ボタンや画面をタップして編集。ドラッグで移動、ピンチでサイズ変更できます。";
 "layout.editor.cannotHide" = "メニューとクリップは常に表示されます。いつでも一時停止と録画ができるようにするためです。";
 "layout.editor.size" = "サイズ";
@@ -802,28 +830,26 @@
 "externalDisplay.idle.hint.ipad" = "iPadでゲームを起動してください";
 
 /* --- What's New, rewritten each release --- */
-"whatsnew.s1.title" = "ニンテンドー3DS";
-"whatsnew.s1.b1" = "ニンテンドー3DSのゲームがRetro Palで遊べるようになりました。どなたでも無料です。2つの画面、タッチスクリーン、スライドパッドに対応し、New 3DSのCスティックはコントローラの右スティックで操作できます。";
-"whatsnew.s1.b2" = "セーブ、ステートセーブ、巻き戻し、公式パッケージ画像が最初から使えます。カメラ、マイク、モーションを使うゲームは、iPhoneのものを使います。";
-"whatsnew.s1.b3" = "{PRO} なら、3DSでもチートコードとカスタムスキンが使えます。ほかのゲーム機と同じです。";
-"whatsnew.s1.b4" = "RetroAchievementsは3DSのゲームに対応していないため、3DSのゲームには実績がありません。";
-"whatsnew.s2.title" = "レトロストーリー";
-"whatsnew.s2.b1" = "あなたのゲーム歴を1ページに。プレイ時間、よく遊んだゲーム、ゲーム機ごとの割合を示すリング、遊んだ日々が並びます。履歴は各デバイスに保存され、iCloudで引き継がれます。";
-"whatsnew.s2.b2" = "バッジは、最初のゲームから1000時間まで、あなたの歩みの節目を記録します。獲得すると、画面上部に専用のサウンドとともに表示されます。";
-"whatsnew.s2.b3" = "毎年12月には1年の振り返り。数枚の画面をスワイプで見られ、どの画面も画像としてシェアできます。";
-"whatsnew.s3.title" = "外観と操作";
-"whatsnew.s3.b1" = "ゲームボーイ、ゲームボーイカラー、ゲームボーイアドバンス、ニンテンドーDS、スーパーファミコン、ファミコンに、本体と同じ形の立体的な十字キーが付きました。";
-"whatsnew.s3.b2" = "クラシックでも、ほかの外観と同じライブラリが黒一色の背景で使えるようになりました。";
-"whatsnew.s3.b3" = "RetroAchievementsのページが見やすくなりました。最初にプロフィールと最近の実績、続いてゲームが並び、タップでゲームのページが開きます。";
-"whatsnew.s3.b4" = "iPadでは、すべてのゲーム機の十字キーとボタンが、親指を置く画面の下の端に並ぶようになりました。";
-"whatsnew.s4.title" = "そのほか";
-"whatsnew.s4.b1" = ".zipだけでなく、.7z、.rar、.tar、.gz、.xzのアーカイブからもゲームを読み込めます。";
-"whatsnew.s4.b2" = "プレイステーションとPSPのゲームの読み込みがより確実になりました。大文字・小文字が異なるディスクファイル、4GBを超えるZIPアーカイブに対応し、PSPのゲームはEBOOTから本来の名前を読み取ります。";
-"whatsnew.s4.b3" = "PSPのゲームがエミュレーター内で異常終了したとき、固まらずにそのことをお知らせするようになりました。";
-"whatsnew.s4.b4" = "プレイ中はiOSのゲームモードが有効になり、BluetoothコントローラやAirPodsの遅延が少なくなります。";
-"whatsnew.s4.b5" = "ライブラリからゲームを削除するときは、確認が表示されるようになりました。";
-"whatsnew.s4.b6" = "キーボードの1と2で、2組目のショルダーボタンを押せます。3DSではZLとZR、プレイステーションではL2とR2、ニンテンドウ64ではZです。";
-"whatsnew.s4.b7" = "名前にアクセント記号や日本語を含むスーパーファミコン、ファミコン、マスターシステム、ゲームギアのゲームで、ゲーム内セーブが正しく残るようになりました。";
+"whatsnew.s1.title" = "iPhone Duo";
+"whatsnew.s1.b1" = "Retro Pal は iPhone Duo に対応しました。13 のゲーム機すべてを、外側の画面でも内側の大きな画面でも、縦でも横でも遊べます。どちらの画面でも、操作は親指の位置に配置されます。";
+"whatsnew.s1.b2" = "コントローラーをつなぐと、ゲームが画面いっぱいに表示されます。";
+"whatsnew.s1.b3" = "{PRO} なら、iPhone Duo の画面ごとに自分のレイアウトを作れます。一方の画面で作ったレイアウトが、もう一方の画面で引き伸ばされることはありません。";
+"whatsnew.s2.title" = "新しいロゴ";
+"whatsnew.s2.b1" = "Retro Pal のロゴが新しくなりました。星空に浮かぶボクセルのコントローラーです。ホーム画面、ゲーム機のスキン、共有する画像に表示されます。";
+"whatsnew.s3.title" = "ゲーム機に早送りボタン";
+"whatsnew.s3.b1" = "クリップボタンがあった場所に、早送りボタンが付きました。タップで通常の速度と早送りの速度を切り替え、長押しで両方の速度を選べます。点灯中は、ゲーム機のスキンの色に光ります。";
+"whatsnew.s3.b2" = "{PRO} なら、0.25倍から4倍まで好きな2つの速度を選べます。";
+"whatsnew.s3.b3" = "クリップの録画は、これまでどおりポーズメニューからワンタップです。";
+"whatsnew.s4.title" = "画面と操作";
+"whatsnew.s4.b1" = "ポーズメニューに新しいボタン「画面と操作」が加わりました。";
+"whatsnew.s4.b2" = "{PRO} なら、ゲーム中にそのままレイアウトを選んだり、自分のレイアウトを切り替えたり、Retro Pal が用意した Retro Pal Pro のレイアウトを使ったりできます。iPhone ではすべてのゲーム機に対応しています。";
+"whatsnew.s4.b3" = "{PRO} なら、「操作をカスタマイズ」で L、R、ZL、ZR などの肩ボタンを 90 度ずつ回転できます（文字はまっすぐのまま）。レイアウトは長押しで名前を変更できます。";
+"whatsnew.s5.title" = "そのほか";
+"whatsnew.s5.b1" = "13 のゲーム機のイラストが、アプリ全体で新しくなりました。";
+"whatsnew.s5.b2" = "ライブラリにゲーム機が1台だけ表示されているときは、並べ替えボタンにそのゲーム機が表示されます。";
+"whatsnew.s5.b3" = "ニンテンドー3DS：Mii を必要とするゲームで Mii が見つかるようになりました。";
+"whatsnew.s5.b4" = "ニンテンドー3DS：ゲームの説明書ボタンでゲームが止まらなくなりました。";
+"whatsnew.s5.b5" = "ニンテンドー3DS：一部のゲームで、名前を入力したあとに止まらなくなりました。";
 
 /* RetroAchievements - a set that is attached but contributed no rows */
 "ra.dashboard.set.empty" = "このセットの実績は読み込まれていません。";
@@ -926,3 +952,13 @@
 "story.year.daysSince" = "%2$@ から %1$@ 日プレイ";
 
 "story.badge.new" = "新しいバッジ";
+
+/* First-session Pro card (1.3.6) */
+"prompt.firstSession.title" = "Retro Pal は無料です。これからもずっと";
+"prompt.firstSession.subtitle" = "13 機種、追加したゲームはすべて遊べます。広告なし、時間制限なし。";
+"prompt.firstSession.lead" = "さらに楽しみたい方へ、Pro で使えるもの：";
+"prompt.firstSession.rewind" = "30秒の巻き戻し(現在は5秒)";
+"prompt.firstSession.slots" = "セーブスロット5個(現在は2個)";
+"prompt.firstSession.speeds" = "すべての速度、0.25倍〜4倍";
+"prompt.firstSession.controls" = "コントローラーの配置とボタン割り当てを自由に";
+"prompt.firstSession.footer" = "Pro はいつでも「設定」から確認できます。";

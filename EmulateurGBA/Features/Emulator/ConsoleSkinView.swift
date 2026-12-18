@@ -73,6 +73,11 @@ final class ConsoleSkinView: UIView {
     /// (used only in `controllerConnected` branches). Set by the host after layout.
     var allButtonFrames: [ControlElement: CGRect] = [:] { didSet { setNeedsDisplay() } }
 
+    /// The iPhone Duo's adjusted page (1.3.6, `DuoAdjust`): what the dress places
+    /// differently there. nil on every other device and for a console the Duo
+    /// leaves on the base page, where every skin draws exactly as before.
+    var duoDress: DuoDress? = nil { didSet { if duoDress != oldValue { setNeedsDisplay() } } }
+
     /// Whether a system has a dress at all — the host uses this to show/hide the view.
     /// A console without one gets the plain page, which is better than another console's body
     /// around its game. The NES, the PlayStation and the Nintendo 64 each started that way and
@@ -114,24 +119,26 @@ final class ConsoleSkinView: UIView {
     private var skin: ConsoleSkin? {
         switch system {
         case .gbc: return GameBoySkin(variant: variant, hideABSeat: hideABSeat, cardMode: cardMode,
-                                      controllerConnected: controllerConnected)
+                                      controllerConnected: controllerConnected, duo: duoDress)
         case .gba: return GameBoyAdvanceSkin(variant: variant, cardMode: cardMode,
-                                             controllerConnected: controllerConnected, allButtons: allButtonFrames)
+                                             controllerConnected: controllerConnected, allButtons: allButtonFrames,
+                                             duo: duoDress)
         case .nds: return NintendoDSSkin(screens: ndsScreens, micPressed: micPressed, variant: variant,
                                          cardMode: cardMode, controllerConnected: controllerConnected,
-                                         slot2Cover: slot2Cover)
+                                         slot2Cover: slot2Cover, duo: duoDress)
         case .snes: return SuperNintendoSkin(variant: variant, cardMode: cardMode,
-                                             controllerConnected: controllerConnected)
+                                             controllerConnected: controllerConnected, duo: duoDress)
         case .nes: return NintendoEntertainmentSystemSkin(variant: variant, cardMode: cardMode,
-                                                          controllerConnected: controllerConnected)
+                                                          controllerConnected: controllerConnected,
+                                                          duo: duoDress)
         case .ps1: return PlayStationSkin(variant: variant, cardMode: cardMode,
-                                          controllerConnected: controllerConnected)
-        case .n64: return NintendoSixtyFourSkin(variant: variant, cardMode: cardMode)
-        case .md: return MegaDriveSkin(variant: variant, cardMode: cardMode)
+                                          controllerConnected: controllerConnected, duo: duoDress)
+        case .n64: return NintendoSixtyFourSkin(variant: variant, cardMode: cardMode, duo: duoDress)
+        case .md: return MegaDriveSkin(variant: variant, cardMode: cardMode, duo: duoDress)
         case .sms: return MasterSystemSkin(variant: variant, cardMode: cardMode,
-                                           controllerConnected: controllerConnected)
+                                           controllerConnected: controllerConnected, duo: duoDress)
         case .gg: return GameGearSkin(variant: variant, cardMode: cardMode,
-                                      controllerConnected: controllerConnected)
+                                      controllerConnected: controllerConnected, duo: duoDress)
         // The PlayStation's dress, in the PSP's colours (`pspVariant`): the
         // pad is the PlayStation's without six controls, and every piece of
         // the dress (plateaus, stick boss, seats, the panel) is drawn from the
@@ -142,7 +149,8 @@ final class ConsoleSkinView: UIView {
         // screens (`ctrScreens`), with the pieces that are its own (`ctr`).
         case .n3ds: return NintendoDSSkin(screens: ndsScreens, micPressed: micPressed,
                                           variant: Self.ctrVariant(variant), cardMode: cardMode,
-                                          controllerConnected: controllerConnected, ctr: true)
+                                          controllerConnected: controllerConnected, ctr: true,
+                                          duo: duoDress)
         }
     }
 
@@ -180,6 +188,9 @@ struct GameBoySkin: ConsoleSkin {
     /// A hardware controller is connected: the on-screen pad is hidden. GB/GBC then hides the
     /// speaker (both orientations) and the PHONES badge (portrait); the rest is unchanged.
     var controllerConnected: Bool = false
+    /// The iPhone Duo's adjusted page (1.3.6, `DuoAdjust`): where the mark, PHONES, the
+    /// speaker and the surround stand there. nil everywhere else: the dress as before.
+    var duo: DuoDress? = nil
 
     // Palette derived from the DMG reference (hex codes are the device-verified targets). Body,
     // surround, creusé and the A/B under-disc swap to the Retro Pal palette under `.retroPal`;
@@ -386,6 +397,9 @@ struct GameBoySkin: ConsoleSkin {
             surroundRect = screen.insetBy(dx: -side, dy: -side)
                 .intersection(bounds.insetBy(dx: edgeMargin, dy: edgeMargin))
         }
+        // The iPhone Duo's inner screen upright: the surround stays where the base
+        // draws it while the picture grows inside it (`DuoAdjust.gameBoy`).
+        if let kept = duo?.gbSurround { surroundRect = kept }
 
         // Cluster centered in the ACTUAL left margin; band centered in the actual top margin.
         let cx = (surroundRect.minX + screen.minX) / 2
@@ -542,6 +556,12 @@ struct GameBoySkin: ConsoleSkin {
     /// capsule — the same incrusted recess as the PHONES badge, filled with the page colour.
     private func drawBranding(in rect: CGRect, scale: CGFloat) {
         guard rect.width > 24 * scale, rect.height > 12 * scale else { return }
+        // The iPhone Duo's page may set the mark into the surround with no plate,
+        // the icon and the word in the body colour (`DuoDress.gbBareBrand`).
+        if duo?.gbBareBrand == true {
+            drawBareBranding(in: rect, scale: scale)
+            return
+        }
         // Same recess as PHONES, but filled with the page background colour (incrusted).
         drawRecessedCapsule(rect, scale: scale, fill: bodyMid)
         // Keep the content clear of the round end-caps + recess rim.
@@ -551,8 +571,11 @@ struct GameBoySkin: ConsoleSkin {
         let gap = iconSide * 0.22
         // Custom tints the brand icon to the auto-derived brand colour (matching the wordmark);
         // the built-ins use their prebuilt duotone icons.
+        // On the iPhone Duo (his note, 2026-12-04, every orientation): the duotone a little
+        // lighter than the body, as on the plate-less mark.
         let brandImage: UIImage? = customPalette != nil
             ? RetroPalPalette.brandIcon(tinted: brandColor)
+            : duo != nil ? duoBrandIcon
             : (variant == .retroPal ? Self.retroPalBrandIcon : Self.brandIcon)
         if let icon = brandImage {
             icon.draw(in: aspectFit(icon.size,
@@ -562,6 +585,42 @@ struct GameBoySkin: ConsoleSkin {
         let textX = inset.minX + iconSide + gap
         let textRect = CGRect(x: textX, y: inset.minY, width: inset.maxX - textX, height: inset.height)
         if textRect.width > 8 { drawBrandText("Retro Pal", in: textRect, scale: scale) }
+    }
+
+    /// The mark on the iPhone Duo (his note, 2026-12-04, every orientation): the icon
+    /// remapped from the body a shade darker to the body a shade lighter, so it keeps
+    /// its detail, close to the console's colour and a little lighter than it overall.
+    private var duoBrandIcon: UIImage? {
+        RetroPalPalette.brandIcon(from: bodyMid.rpMixed(with: .black, 0.25),
+                                  to: bodyMid.rpMixed(with: .white, 0.55))
+    }
+
+    /// The mark with no plate (`DuoDress.gbBareBrand`): the icon and the word in the
+    /// body colour, embossed as PHONES is, on whatever it sits on (the surround).
+    private func drawBareBranding(in rect: CGRect, scale: CGFloat) {
+        let inset = rect.insetBy(dx: rect.height * 0.34, dy: rect.height * 0.20)
+        guard inset.width > 4, inset.height > 4 else { return }
+        let iconSide = inset.height
+        let gap = iconSide * 0.22
+        // The icon as the console prints it (a duotone of the mark, its light and dark
+        // kept), a little lighter than the body so it reads on the surround (his note,
+        // 2026-12-04: not one flat colour).
+        if let icon = duoBrandIcon {
+            icon.draw(in: aspectFit(icon.size, in: CGRect(x: inset.minX, y: inset.minY,
+                                                          width: iconSide, height: iconSide)))
+        }
+        let textX = inset.minX + iconSide + gap
+        let textRect = CGRect(x: textX, y: inset.minY, width: inset.maxX - textX, height: inset.height)
+        guard textRect.width > 8 else { return }
+        let kern = 0.5 * scale
+        var fontSize = textRect.height * 0.95
+        var sz = measure("Retro Pal", size: fontSize, kern: kern)
+        if sz.width > textRect.width, sz.width > 0 {
+            fontSize *= textRect.width / sz.width
+            sz = measure("Retro Pal", size: fontSize, kern: kern)
+        }
+        drawEmbossedText("Retro Pal", at: CGPoint(x: textRect.minX, y: textRect.midY - sz.height / 2),
+                         size: fontSize, color: bodyMid, kern: kern, scale: scale)
     }
 
     /// "Retro Pal" in the body colour with the PHONES embossed relief (no custom font);
@@ -607,6 +666,9 @@ struct GameBoySkin: ConsoleSkin {
                                                      isLandscape: true, deviceScale: scale).height
         let bottom = min(screen.maxY + gap + rowH + gap, bounds.maxY - 1)
         var r = screen.insetBy(dx: -frame, dy: -frame)
+        // The iPhone Duo's page may make it as deep above the picture as under
+        // it (`DuoDress.gbSurroundTop`), the mark set in that band.
+        if let top = duo?.gbSurroundTop { r.origin.y = screen.minY - top }
         r.size.height = bottom - r.minY
         r = r.intersection(bounds)
         drawSurroundPanel(ctx, rect: r, screen: screen, scale: scale)
@@ -636,6 +698,12 @@ struct GameBoySkin: ConsoleSkin {
         if let sel = buttons[.btnSelect] {
             drawLED(center: CGPoint(x: (surround.minX + sel.minX) / 2, y: sel.midY),
                     radius: 5 * scale, scale: scale)
+        }
+        // The iPhone Duo's outer screen on its side (`DuoAdjust.gameBoy`): PHONES over the
+        // cross, the speaker over A B, the mark at the bottom.
+        if let duo, duo.gbPhones != nil || duo.gbSpeaker != nil || duo.gbBrand != nil {
+            drawDuoDecals(duo, scale: scale)
+            return
         }
 
         // Speaker — bottom-right gutter, rotated 90° forward (two 45° flips). Centered
@@ -731,7 +799,8 @@ struct GameBoySkin: ConsoleSkin {
                           controls.filter { $0.maxY < bottom }.map(\.maxY).max() ?? surround.maxY)
             let midY = (top + bottom) / 2
             let phones = phonesBadgeRect(center: CGPoint(x: bounds.midX, y: midY), scale: scale)
-            if fits(phones) { drawPhonesBadge(rect: phones, scale: scale) }
+            // The iPhone Duo's page places PHONES itself (`DuoDress.gbPhones`).
+            if duo?.gbPhones == nil, fits(phones) { drawPhonesBadge(rect: phones, scale: scale) }
             // The speaker NEXT TO START (asked 2026-11-01, as the Game Boy
             // Advance's sits beside its START): centred between START and the
             // A B pair, on START's line, at the largest size the gap and the
@@ -774,8 +843,15 @@ struct GameBoySkin: ConsoleSkin {
         // on the phone, centred over the cross); PHONES under it.
         let leftBand = freeBand(leftGutter, below: [buttons[.dpad]].compactMap { $0 }, above: nil)
         let brand = tabletLandscapeBrandRect(gutter: leftGutter, band: leftBand, scale: scale)
-        drawBranding(in: brand, scale: scale)
-        let phonesTop = brand.maxY + margin
+        // The iPhone Duo's inner screen on its side (`DuoAdjust.gameBoy`): the mark at the
+        // bottom instead, and PHONES takes the top of the band it left.
+        let duoBrand = duo?.gbBrand.flatMap { duoBrandRect(in: $0, scale: scale) }
+        if let duoBrand {
+            drawBranding(in: duoBrand, scale: scale)
+        } else {
+            drawBranding(in: brand, scale: scale)
+        }
+        let phonesTop = (duoBrand == nil ? brand.maxY : leftBand.minY) + margin
         let phonesBottom = leftBand.maxY - margin
         if phonesBottom - phonesTop >= phonesSize.height {
             let phones = phonesBadgeRect(center: CGPoint(x: leftGutter.midX, y: (phonesTop + phonesBottom) / 2),
@@ -793,6 +869,58 @@ struct GameBoySkin: ConsoleSkin {
         if fits(box) {
             drawSpeakerGrille(center: CGPoint(x: box.midX, y: box.midY), compW: speakerW, compH: speakerH,
                               rotation: rot, scale: scale, spread: 1.4, flipH: true)
+        }
+    }
+
+    /// The mark on the iPhone Duo's page (`DuoDress.gbBrand`): the landscape size
+    /// (1.5 times PHONES, less a quarter, plus three tenths), times the page's
+    /// scale, shrunk to fit `room` and centred in it; nil when it would not read.
+    private func duoBrandRect(in room: CGRect, scale: CGFloat) -> CGRect? {
+        let phones = phonesBadgeRect(center: .zero, scale: scale)
+        let grow = duo?.gbBrandScale ?? 1
+        var w = phones.width * 1.125 * 1.3 * grow, h = phones.height * 1.125 * 1.3 * grow
+        let availW = room.width - 8 * scale, availH = room.height - 8 * scale
+        if w > availW { let f = availW / w; w *= f; h *= f }
+        if h > availH { let f = availH / h; w *= f; h *= f }
+        guard w > 24 * scale, h > 12 * scale else { return nil }
+        return CGRect(x: room.midX - w / 2, y: room.midY - h / 2, width: w, height: h)
+    }
+
+    /// The decals of the iPhone Duo's outer screen on its side (`DuoAdjust.gameBoy`):
+    /// PHONES and the speaker each centred in their room at their natural size (the
+    /// speaker turned as on the phone on its side, shrunk only if the room is smaller),
+    /// the mark at the bottom.
+    private func drawDuoDecals(_ duo: DuoDress, scale: CGFloat) {
+        // PHONES and the speaker at `gbDecalScale` times their size (his note: 10 % bigger).
+        let grow = duo.gbDecalScale
+        if let room = duo.gbPhones {
+            let phones = phonesBadgeRect(center: CGPoint(x: room.midX, y: room.midY), scale: scale * grow)
+            if room.height >= phones.height, room.width >= phones.width {
+                drawPhonesBadge(rect: phones, scale: scale * grow)
+            }
+        }
+        if var room = duo.gbSpeaker, !controllerConnected {
+            // Kept out of PHONES's badge when they share the column (`gbSpeakerBelowPhones`).
+            if duo.gbSpeakerBelowPhones, let phonesRoom = duo.gbPhones {
+                let badge = phonesBadgeRect(center: CGPoint(x: phonesRoom.midX, y: phonesRoom.midY),
+                                            scale: scale * grow)
+                let top = badge.maxY
+                room = CGRect(x: room.minX, y: top, width: room.width, height: max(0, room.maxY - top))
+            }
+            // The phone-on-its-side speaker: turned a quarter (3π/2), its slits flipped,
+            // so its box is twice as wide as tall.
+            let rot: CGFloat = 3 * .pi / 2
+            let ratio: CGFloat = 2.0
+            let m = 6 * scale
+            let compW = min(52 * scale * grow, (room.width - 2 * m) / ratio, room.height - 2 * m)
+            if compW > 8 * scale {
+                drawSpeakerGrille(center: CGPoint(x: room.midX, y: room.midY), compW: compW,
+                                  compH: ratio * compW, rotation: rot, scale: scale,
+                                  spread: 1.4, flipH: true)
+            }
+        }
+        if let room = duo.gbBrand, let rect = duoBrandRect(in: room, scale: scale) {
+            drawBranding(in: rect, scale: scale)
         }
     }
 
@@ -924,6 +1052,11 @@ struct GameBoySkin: ConsoleSkin {
         if cardMode {
             let phonesRect = phonesBadgeRect(center: CGPoint(x: bounds.width * 0.35, y: ssY), scale: scale)
             drawPhonesBadge(rect: phonesRect, scale: scale)
+        } else if let room = duo?.gbPhones, !controllerConnected {
+            // The iPhone Duo's page: PHONES centred in its room, at its scale.
+            let s = scale * (duo?.gbPhonesScale ?? 1)
+            let phonesRect = phonesBadgeRect(center: CGPoint(x: room.midX, y: room.midY), scale: s)
+            if room.height >= phonesRect.height { drawPhonesBadge(rect: phonesRect, scale: s) }
         } else if !controllerConnected && !onTablet {
             // A connected controller hides the PHONES badge (no controls strip to sit in).
             let stripTop = lowest + 6 * scale
@@ -949,8 +1082,14 @@ struct GameBoySkin: ConsoleSkin {
                               scale: scale, spread: 1.4, anchorBottom: false, flipH: true)
         } else if !controllerConnected && !onTablet {
             // A connected controller hides the speaker (no controls area to anchor it in).
-            let center = CGPoint(x: (startRight + bounds.maxX) / 2, y: (bBottom + bounds.maxY) / 2)
-            drawSpeakerGrille(center: center, compW: sw, compH: sh, rotation: 0,
+            var center = CGPoint(x: (startRight + bounds.maxX) / 2, y: (bBottom + bounds.maxY) / 2)
+            var height = sh
+            // The iPhone Duo's page may shorten it, its bottom kept (`DuoDress.gbSpeakerHeightScale`).
+            if let f = duo?.gbSpeakerHeightScale, f != 1 {
+                height = sh * f
+                center.y += (sh - height) / 2
+            }
+            drawSpeakerGrille(center: center, compW: sw, compH: height, rotation: 0,
                               scale: scale, spread: 1.4, anchorBottom: true)
         }
 
@@ -962,6 +1101,9 @@ struct GameBoySkin: ConsoleSkin {
             let cy = max(h / 2 + 8, (bounds.minY + screen.minY) / 2)   // above the surround
             drawBranding(in: CGRect(x: bounds.midX - w / 2, y: cy - h / 2, width: w, height: h),
                          scale: scale)
+        } else if let room = duo?.gbBrand, let rect = duoBrandRect(in: room, scale: scale) {
+            // The iPhone Duo's page: the mark in its room.
+            drawBranding(in: rect, scale: scale)
         } else if let menu = buttons[.btnMenu] {
             // In-game: vertically level with Menu, in the space left of it. 1.5x PHONES, clamped.
             let phones = phonesBadgeRect(center: .zero, scale: scale)
@@ -1256,6 +1398,9 @@ struct GameBoyAdvanceSkin: ConsoleSkin {
     /// button (hidden in controller mode, but still laid out at its normal no-controller position
     /// because the GBA portrait screen does not grow). Used only in `controllerConnected` branches.
     var allButtons: [ControlElement: CGRect] = [:]
+    /// The iPhone Duo's adjusted page (1.3.6, `DuoAdjust`): where the mark and the POWER
+    /// mark stand there. nil everywhere else: the dress as before.
+    var duo: DuoDress? = nil
 
     // Palette: body #7558EB (purple, textured), surround #0E0E10, buttons #C4BFCF. The body
     // keeps the GBA purple — only the GB/GBC TEXTURE treatment (grain + vignette) is reused.
@@ -1486,6 +1631,22 @@ struct GameBoyAdvanceSkin: ConsoleSkin {
             let cx = (bounds.minX + menu.minX) / 2
             rect = CGRect(x: cx - w / 2, y: clip.midY - h / 2, width: w, height: h)
         }
+        // The iPhone Duo's adjusted page (`DuoDress.gbaBrand`): centred in its room at
+        // the size above, shrunk to fit; a room with no height gives only the x.
+        if let room = duo?.gbaBrand, !cardMode, !controllerConnected {
+            var w = rect.width, h = rect.height
+            if room.height > 0 {
+                let availW = room.width - 12 * scale, availH = room.height
+                if w > availW { let f = availW / w; w *= f; h *= f }
+                if h > availH { let f = availH / h; w *= f; h *= f }
+                guard w > 24 * scale else { return }
+                drawBranding(in: CGRect(x: room.midX - w / 2, y: room.midY - h / 2, width: w, height: h),
+                             scale: scale)
+            } else {
+                drawBranding(in: CGRect(x: room.midX - w / 2, y: rect.minY, width: w, height: h), scale: scale)
+            }
+            return
+        }
         drawBranding(in: rect, scale: scale)
     }
 
@@ -1555,6 +1716,16 @@ struct GameBoyAdvanceSkin: ConsoleSkin {
             compW = sw * 1.5; compH = sh * 1.5
             center = CGPoint(x: bounds.width * 0.65, y: ssY)
             rotation = .pi / 2; flipH = true; anchorBottom = false
+        } else if isLandscape, let room = duo?.gbaSpeaker {
+            // The iPhone Duo's outer screen on its side: over A and B, as the Game
+            // Boy's Duo page has its speaker (turned, flipped, centred in its room).
+            let rot = 3 * CGFloat.pi / 2
+            let ratio: CGFloat = 2.0
+            let m = 6 * scale
+            compW = min(52 * scale * 1.1, (room.width - 2 * m) / ratio, room.height - 2 * m)
+            compH = ratio * compW
+            center = CGPoint(x: room.midX, y: room.midY)
+            rotation = rot; flipH = true; anchorBottom = false
         } else if isLandscape {
             // Rotated 90° forward (taller than wide), bottom-right gutter — GB/GBC's math.
             let rot = 3 * CGFloat.pi / 2
@@ -1569,6 +1740,19 @@ struct GameBoyAdvanceSkin: ConsoleSkin {
             compH = ratio * compW
             center = CGPoint(x: (surroundRect.maxX + bounds.maxX) / 2, y: (bBottom + bounds.maxY) / 2)
             rotation = rot; flipH = true; anchorBottom = false
+        } else if let room = duo?.gbaUprightSpeaker {
+            // The iPhone Duo's inner screen upright: the base's speaker turned a quarter,
+            // 40 % larger, centred in its room, shrunk only if the room is smaller.
+            let startRight = buttons[.btnStart]?.maxX ?? bounds.midX
+            let (sw, sh) = speakerSize(availableW: bounds.maxX - startRight,
+                                       availableH: bounds.maxY - bBottom, scale: scale)
+            var w = sw * 1.4, h = sh * 1.4
+            // Turned, its box is h wide and w tall.
+            let fit = min(1, (room.width - 8 * scale) / h, (room.height - 8 * scale) / w)
+            w *= fit; h *= fit
+            compW = w; compH = h
+            center = CGPoint(x: room.midX, y: room.midY)
+            rotation = .pi / 2; flipH = false; anchorBottom = false
         } else {
             // Bottom-right region between START's right edge and the device edge — GB/GBC's math.
             let startRight = buttons[.btnStart]?.maxX ?? bounds.midX
@@ -1666,7 +1850,12 @@ struct GameBoyAdvanceSkin: ConsoleSkin {
             let kern = 0.5 * scale
             let tsz = measureLabel("POWER", size: fontSize, kern: kern)
             let unitW = r * 2 + gap + tsz.width
-            let center = CGPoint(x: (surroundRect.maxX + clip.minX) / 2, y: clip.midY)
+            var center = CGPoint(x: (surroundRect.maxX + clip.minX) / 2, y: clip.midY)
+            // The iPhone Duo's grown picture takes the gap beside CLIP: the mark
+            // stands under CLIP, centred on it (`DuoDress.gbaPowerUnderClip`).
+            if duo?.gbaPowerUnderClip == true {
+                center = CGPoint(x: clip.midX, y: clip.maxY + 8 * scale + tsz.height / 2)
+            }
             let originX = center.x - unitW / 2
             drawLed(CGPoint(x: originX + r, y: center.y), r: r, scale: scale)
             // Embossed; same colour + relief as the SELECT/START labels (the button colour).
@@ -1851,7 +2040,9 @@ struct GameBoyAdvanceSkin: ConsoleSkin {
     private func drawShoulderCorners(buttons: [ControlElement: CGRect], bounds: CGRect,
                                      surroundRect: CGRect, scale: CGFloat) {
         let rad = 22 * scale   // rounded join between the two lines
-        if let l = buttons[.btnL] {
+        // The iPhone Duo's page may move L and R off their recess, which stays where
+        // the page's frames put it (`DuoDress.shoulderRecessL` / `R`).
+        if let l = duo?.shoulderRecessL ?? buttons[.btnL] {
             let y1 = l.maxY + (l.minY - bounds.minY)
             let corner = CGPoint(x: l.maxX, y: y1)
             let end = CGPoint(x: surroundRect.minX, y: bounds.minY)
@@ -1864,7 +2055,7 @@ struct GameBoyAdvanceSkin: ConsoleSkin {
             p.close()
             drawRecessedPolygon(p, scale: scale)
         }
-        if let r = buttons[.btnR] {
+        if let r = duo?.shoulderRecessR ?? buttons[.btnR] {
             let y1 = r.maxY + (r.minY - bounds.minY)
             let corner = CGPoint(x: r.minX, y: y1)
             let end = CGPoint(x: surroundRect.maxX, y: bounds.minY)
@@ -1934,7 +2125,8 @@ struct GameBoyAdvanceSkin: ConsoleSkin {
     private func drawShoulderButtonSeats(buttons: [ControlElement: CGRect], scale: CGFloat) {
         for e in [ControlElement.btnL, .btnR] {
             guard let f = buttons[e] else { continue }
-            drawRecessedCapsule(f.insetBy(dx: -4 * scale, dy: -4 * scale), fill: shoulderCreuse, scale: scale)
+            drawRecessedCapsule(f.insetBy(dx: -4 * scale, dy: -4 * scale), fill: shoulderCreuse, scale: scale,
+                                cornerScale: duo?.shoulderCornerScale ?? 1)
         }
     }
 
@@ -2012,9 +2204,10 @@ struct GameBoyAdvanceSkin: ConsoleSkin {
 
     /// A recessed capsule (rounded sides), filled with `fill` + grain + carved relief — the
     /// PHONES/brand recess, ported for the GBA brand mark.
-    private func drawRecessedCapsule(_ rect: CGRect, fill: UIColor, scale: CGFloat) {
+    private func drawRecessedCapsule(_ rect: CGRect, fill: UIColor, scale: CGFloat,
+                                     cornerScale: CGFloat = 1) {
         guard let ctx = UIGraphicsGetCurrentContext() else { return }
-        let radius = rect.height / 2
+        let radius = rect.height / 2 * cornerScale
         let path = UIBezierPath(roundedRect: rect, cornerRadius: radius)
         fill.setFill(); path.fill()
         ctx.saveGState(); path.addClip(); ctx.setAlpha(0.5); GameBoySkin.grain.drawAsPattern(in: rect); ctx.restoreGState()
@@ -2100,6 +2293,9 @@ struct NintendoDSSkin: ConsoleSkin {
     /// two screens, it adds the seats of its second shoulder pair and of its two sticks, and the
     /// brand goes where its page leaves room (`drawCTRBrand`).
     var ctr: Bool = false
+    /// The iPhone Duo's adjusted page (1.3.6, `DuoAdjust`): the speakers, the two lights
+    /// and the mark left out there (his notes). nil everywhere else: the dress as before.
+    var duo: DuoDress? = nil
 
     // Palette: body #C4C4C4, buttons #B6B6B6, ink #777777. Retro Pal recolours only the body
     // (fond → #595A76); the ink/decals are untouched per the draft (the D-pad lines + A/B label,
@@ -2188,9 +2384,13 @@ struct NintendoDSSkin: ConsoleSkin {
         drawSlot2Well(bounds: bounds, buttons: buttons, isLandscape: isLandscape, scale: scale)
         // The 3DS's MIC is the DS's (his design, 2026-10-21): one slit with its hole, then "MIC.".
         drawMic(buttons: buttons, scale: scale)
-        if ctr && !cardMode {
+        if ctr && !cardMode, duo?.ctrSpeakersBesideUpper == true {
+            drawDuoCTRSpeakers(bounds: bounds, scale: scale)
+        } else if ctr && !cardMode {
             drawCTRSpeakers(bounds: bounds, buttons: buttons, isLandscape: isLandscape, scale: scale)
-        } else if !ctr {
+        } else if !ctr, duo?.ndsCompactSpeakers == true {
+            drawDuoSpeakersAndLights(bounds: bounds, scale: scale)
+        } else if !ctr, duo?.ndsNoSpeakers != true {
             drawSpeakers(bounds: bounds, buttons: buttons, isLandscape: isLandscape, scale: scale)
         }
         if ctr && cardMode {
@@ -2204,12 +2404,78 @@ struct NintendoDSSkin: ConsoleSkin {
             // The mark both ways up (his design, 2026-10-21, `drawCTRBrand`).
             if controllerConnected {
                 drawBrand(bounds: bounds, buttons: buttons, isLandscape: isLandscape, scale: scale)
+            } else if let duo, duo.ctrPhoneBrand {
+                // The iPhone Duo's windows laid out like the iPhone's page: the mark
+                // where and as the iPhone draws it.
+                drawCTRBrand(bounds: bounds, buttons: buttons, isLandscape: isLandscape, scale: scale)
+            } else if let duo {
+                // The iPhone Duo's page (`DuoDress.ctrBrand`): the mark in its room, the
+                // side page's size (34 points at the iPhone's scale), shrunk to fit; none
+                // where the page gives no room. `ctrBrandFills`: as large as the room.
+                if let room = duo.ctrBrand {
+                    if duo.ctrBrandEngraved {
+                        // Engraved in the shell, no plate (`ctrBrandEngraved`): the iPhone's
+                        // upright mark (`drawCTRBrand`: 20 points tall at most, 0.8 of the
+                        // plate's width ratio), or the room's fill, times `ctrBrandScale`.
+                        if duo.ctrBrandFills {
+                            // What the plate this room drew (its rule below) showed: its
+                            // content (`drawBranding`'s inset), scaled; that box is drawn
+                            // as is, engraved, with no plate.
+                            let aspect = brandAspect(scale: scale)
+                            var ph = room.height * 0.7, pw = ph * aspect
+                            if pw > room.width - 12 * scale { pw = room.width - 12 * scale; ph = pw / aspect }
+                            let shown = CGRect(x: 0, y: 0, width: pw, height: ph).insetBy(dx: ph * 0.34, dy: ph * 0.20)
+                            // The engraved word comes out 0.84 of the embossed one in the same box
+                            // (measured on the Duo's inner screen, 2026-12-04): compensated, so the
+                            // mark is `ctrBrandScale` of what the plate showed.
+                            let grow = duo.ctrBrandScale / 0.84
+                            let sw = shown.width * grow, sh = shown.height * grow
+                            drawBrandMark(in: CGRect(x: room.midX - sw / 2, y: room.midY - sh / 2, width: sw, height: sh),
+                                          engraved: true, scale: scale)
+                        } else {
+                            let ratio = brandAspect(scale: scale) * 0.8
+                            var h = 20 * scale * duo.ctrBrandScale, w = h * ratio
+                            if w > room.width - 12 * scale { w = room.width - 12 * scale; h = w / ratio }
+                            if h > room.height { h = room.height; w = h * ratio }
+                            if h > 6 * scale, w > 20 * scale {
+                                drawBrandMark(in: CGRect(x: room.midX - w / 2, y: room.midY - h / 2, width: w, height: h),
+                                              engraved: true, scale: scale)
+                            }
+                        }
+                    } else {
+                        let aspect = brandAspect(scale: scale)
+                        var h = duo.ctrBrandFills ? room.height * 0.7 : min(34 * scale, room.height * 0.7)
+                        var w = h * aspect
+                        if w > room.width - 12 * scale { w = room.width - 12 * scale; h = w / aspect }
+                        if h > 8 * scale, w > 24 * scale {
+                            drawBranding(in: CGRect(x: room.midX - w / 2, y: room.midY - h / 2, width: w, height: h),
+                                         scale: scale)
+                        }
+                    }
+                }
             } else {
                 drawCTRBrand(bounds: bounds, buttons: buttons, isLandscape: isLandscape, scale: scale)
             }
         } else {
-            drawLight(bounds: bounds, buttons: buttons, isLandscape: isLandscape, scale: scale)
-            drawBrand(bounds: bounds, buttons: buttons, isLandscape: isLandscape, scale: scale)
+            if duo?.ndsNoLights != true, duo?.ndsCompactSpeakers != true {
+                drawLight(bounds: bounds, buttons: buttons, isLandscape: isLandscape, scale: scale)
+            }
+            if let room = duo?.ndsBareBrand {
+                // The iPhone Duo's inner screen upright: the plate's content (the base's
+                // 34-point plate on an iPad-sized window, its inset), no plate, centred in
+                // its room, shrunk only if the room is smaller.
+                let ph = 34 * scale, pw = ph * brandAspect(scale: scale)
+                var shown = CGRect(x: 0, y: 0, width: pw, height: ph).insetBy(dx: ph * 0.34, dy: ph * 0.20)
+                let f = min(1, (room.width - 8 * scale) / shown.width, (room.height - 8 * scale) / shown.height)
+                shown.size = CGSize(width: shown.width * f, height: shown.height * f)
+                if shown.height > 6 * scale {
+                    drawBrandMark(in: CGRect(x: room.midX - shown.width / 2, y: room.midY - shown.height / 2,
+                                             width: shown.width, height: shown.height),
+                                  engraved: false, scale: scale)
+                }
+            } else if duo?.ndsNoBrand != true {
+                drawBrand(bounds: bounds, buttons: buttons, isLandscape: isLandscape, scale: scale)
+            }
         }
         drawScreenOutlines(ctx, scale: scale)
     }
@@ -2426,8 +2692,13 @@ struct NintendoDSSkin: ConsoleSkin {
     /// `ctrUpright`: upright, where its columns are set into the phone's edges.
     private func drawButtonWells(buttons: [ControlElement: CGRect], ctrLook: Bool, ctrUpright: Bool,
                                  scale: CGFloat) {
-        let square: [ControlElement] = ctrLook ? [.btnClip, .btnMenu] : []
-        let round = [ControlElement.btnA, .btnB, .btnX, .btnY, .btnClip, .btnMenu].filter { !square.contains($0) }
+        // The iPhone Duo's inner screen upright: the 3DS's MENU and CLIP stand
+        // bare, no seat and no shape under them (`DuoDress.ctrNoMenuClipSeat`).
+        let square: [ControlElement] = !ctrLook ? []
+            : duo?.ctrNoMenuClipSeat == true ? [] : [.btnClip, .btnMenu]
+        let bare: [ControlElement] = ctrLook && duo?.ctrNoMenuClipSeat == true ? [.btnClip, .btnMenu] : []
+        let round = [ControlElement.btnA, .btnB, .btnX, .btnY, .btnClip, .btnMenu]
+            .filter { !square.contains($0) && !bare.contains($0) }
         // The 3DS's two sticks sit in a seat each, the shell carved round them as round its faces.
         // Upright the circle pad's seat IS its surround: the control's whole size, a hole in the
         // shell that never moves, the pad gliding inside it (`AnalogStickView.circlePadScale`).
@@ -2462,6 +2733,8 @@ struct NintendoDSSkin: ConsoleSkin {
     /// no dark under-disc, filled with the body colour so only the relief shows.
     private func drawShoulderButtonSeats(buttons: [ControlElement: CGRect], ctrUpright: Bool, scale: CGFloat) {
         // The 3DS's second pair, ZL and ZR, the same seat.
+        // The iPhone Duo's inner screen upright: the 3DS's bars stand bare.
+        if ctr, duo?.ctrNoShoulderSeat == true { return }
         for e in [ControlElement.btnL, .btnR] + (ctr ? [.btnL2, .btnR2] : []) {
             guard let f = buttons[e] else { continue }
             // Rounded SQUARE seat that mimics the button's angle: the SAME corner factor applied
@@ -2469,7 +2742,9 @@ struct NintendoDSSkin: ConsoleSkin {
             let seat = f.insetBy(dx: -4 * scale, dy: -4 * scale)
             drawRecessedCapsule(seat, fill: bodyMid, scale: scale,
                                 corner: min(seat.width, seat.height) * ShoulderButton.ndsCornerFactor,
-                                flush: ctr ? Self.ctrFlush(e, upright: ctrUpright && !cardMode) : .none)
+                                flush: !ctr ? .none
+                                    : duo?.ctrShouldersUnderScreens == true ? .top
+                                    : Self.ctrFlush(e, upright: ctrUpright && !cardMode))
         }
     }
 
@@ -2701,6 +2976,47 @@ struct NintendoDSSkin: ConsoleSkin {
         drawVerticalSlit(x: x2, cy: cy, height: lineH, holeColor: ledColor, scale: scale)
     }
 
+    // MARK: The iPhone Duo upright (1.3.6)
+
+    /// The 3DS's speakers on the iPhone Duo upright (`DuoDress.ctrSpeakersBesideUpper`): one in
+    /// each gutter beside the upper screen, on its middle, as the DS's stand there; the ring
+    /// the iPhone's (14 points at its scale), smaller where the gutter is.
+    private func drawDuoCTRSpeakers(bounds: CGRect, scale: CGFloat) {
+        guard let upper = screens.first else { return }
+        for (lo, hi) in [(bounds.minX, upper.minX), (upper.maxX, bounds.maxX)] {
+            let gutter = hi - lo
+            guard gutter > 24 * scale else { continue }
+            drawCTRSpeaker(center: CGPoint(x: (lo + hi) / 2, y: upper.midY),
+                           ring: min(gutter / 4, 14 * scale), scale: scale)
+        }
+    }
+
+    /// The DS's speakers and lights on the iPhone Duo upright (`DuoDress.ndsCompactSpeakers`):
+    /// the iPhone's pitch (a third of the 14 Pro's 38-point gutter, at this scale), each pack
+    /// centred in its gutter on the upper screen's middle, and the two lights in the right
+    /// gutter where the base puts them, between the two screens, at the same pitch.
+    private func drawDuoSpeakersAndLights(bounds: CGRect, scale: CGFloat) {
+        guard screens.count == 2 else { return }
+        let upper = screens[0], lower = screens[1]
+        let pitch = 38.0 / 3 * scale
+        let leftGutter = upper.minX - bounds.minX, rightGutter = bounds.maxX - upper.maxX
+        if leftGutter > 2.5 * pitch {
+            drawSpeakerPack(center: CGPoint(x: bounds.minX + leftGutter / 2, y: upper.midY),
+                            cols: 2, rows: 3, pitch: pitch, scale: scale)
+        }
+        if rightGutter > 2.5 * pitch {
+            let cx = upper.maxX + rightGutter / 2
+            drawSpeakerPack(center: CGPoint(x: cx, y: upper.midY),
+                            cols: 2, rows: 3, pitch: pitch, scale: scale)
+            // The lights: under that speaker, level with the meeting of the two screens.
+            let cy = (upper.maxY + lower.minY) / 2
+            let lineH = 36 * scale * 0.55
+            drawVerticalSlit(x: cx - pitch / 2, cy: cy, height: lineH,
+                             holeColor: UIColor.black.withAlphaComponent(0.8), scale: scale)
+            drawVerticalSlit(x: cx + pitch / 2, cy: cy, height: lineH, holeColor: ledColor, scale: scale)
+        }
+    }
+
     // MARK: Speakers (dot grids — the DS's twin 6-hole speakers)
 
     /// Two speaker packs (2 columns × 3 rows of dark "hole" dots). Portrait: one each side of the
@@ -2831,7 +3147,12 @@ struct NintendoDSSkin: ConsoleSkin {
             drawBranding(in: CGRect(x: cx - w / 2, y: cy - h / 2, width: w, height: h), scale: scale)
             return
         }
-        guard let menu = buttons[.btnMenu], let dpad = buttons[.dpad] else { return }
+        guard var menu = buttons[.btnMenu], let dpad = buttons[.dpad] else { return }
+        // The iPhone Duo's outer screen upright (`DuoDress.ndsBrandOffset`): MENU went down
+        // with the lower screen; the mark is the one the base draws from MENU where it stood,
+        // moved down by the same amount.
+        let duoDrop = duo?.ndsBrandOffset ?? 0
+        if duoDrop != 0 { menu = menu.offsetBy(dx: 0, dy: -duoDrop) }
         // On an iPad upright, one size, the size it has on its side there (asked
         // 2026-10-30): sized from the room above the cross, which is the whole
         // band since the cross stands at the bottom (`thumbsToTheEdges`), it
@@ -2858,7 +3179,7 @@ struct NintendoDSSkin: ConsoleSkin {
         }
         if availW > 24 * scale, w > availW { w = availW; h = w / aspect }
         guard h > 8 * scale, w > 24 * scale else { return }
-        drawBranding(in: CGRect(x: cx - w / 2, y: cy - h / 2, width: w, height: h), scale: scale)
+        drawBranding(in: CGRect(x: cx - w / 2, y: cy + duoDrop - h / 2, width: w, height: h), scale: scale)
     }
 
     /// The DS's brand on an iPad upright (nil elsewhere): the size of its
@@ -3000,6 +3321,7 @@ struct NintendoDSSkin: ConsoleSkin {
         case .none: break
         case .left: seat.origin.x -= overrun; seat.size.width += overrun
         case .right: seat.size.width += overrun
+        case .top: seat.origin.y -= overrun; seat.size.height += overrun
         }
         let corners = flush.roundedCorners
         let path = UIBezierPath(roundedRect: seat, byRoundingCorners: corners,
@@ -3066,6 +3388,8 @@ struct SuperNintendoSkin: ConsoleSkin {
     /// A hardware controller is connected: the on-screen pad is hidden, so every decoration that
     /// anchors to a control is skipped and only the body + screen panel remain.
     var controllerConnected: Bool = false
+    /// The iPhone Duo's adjusted page (`DuoAdjust`): what it places differently.
+    var duo: DuoDress? = nil
 
     // MARK: Palette
 
@@ -3195,6 +3519,8 @@ struct SuperNintendoSkin: ConsoleSkin {
     /// buttons it exists to hold is worse than no circle.
     private func drawFaceCluster(buttons: [ControlElement: CGRect], bounds: CGRect,
                                  screen: CGRect, scale: CGFloat) {
+        // The iPhone Duo's outer screen on its side: the faces stand bare.
+        if duo?.snesBareFaces == true { return }
         // X/Y first, B/A second: the later capsule lies on the earlier one where they cross,
         // and A and B are the pair a thumb rests on.
         let pairs: [(ControlElement, ControlElement)] = [(.btnX, .btnY), (.btnB, .btnA)]
@@ -3297,8 +3623,12 @@ struct SuperNintendoSkin: ConsoleSkin {
     /// because the shoulders wear the body colour and a dark ring would read as a gap.
     private func drawShoulderSeats(buttons: [ControlElement: CGRect], scale: CGFloat) {
         for e in [ControlElement.btnL, .btnR] {
-            guard let f = buttons[e] else { continue }
-            drawRecessedCapsule(f.insetBy(dx: -4 * scale, dy: -4 * scale), fill: bodyMid, scale: scale)
+            // The iPhone Duo's page may move L and R off their seats, which stay where
+            // its frames put them, their corners as round as the buttons'.
+            let kept = e == .btnL ? duo?.shoulderRecessL : duo?.shoulderRecessR
+            guard let f = kept ?? buttons[e] else { continue }
+            drawRecessedCapsule(f.insetBy(dx: -4 * scale, dy: -4 * scale), fill: bodyMid, scale: scale,
+                                cornerScale: duo?.shoulderCornerScale ?? 1)
         }
     }
 
@@ -3331,9 +3661,14 @@ struct SuperNintendoSkin: ConsoleSkin {
         if cardMode {
             rect = screen.insetBy(dx: -18 * scale, dy: -18 * scale)
         } else if isLandscape {
-            rect = CGRect(x: screen.minX - sidePad, y: screen.minY - 12 * scale,
-                          width: screen.width + 2 * sidePad, height: bottom - (screen.minY - 12 * scale))
+            // The iPhone Duo's page may make it deeper above the picture (`DuoDress.snesPanelTop`).
+            let topPad = duo?.snesPanelTop ?? 12 * scale
+            rect = CGRect(x: screen.minX - sidePad, y: screen.minY - topPad,
+                          width: screen.width + 2 * sidePad, height: bottom - (screen.minY - topPad))
             rect = rect.intersection(bounds.insetBy(dx: 4 * scale, dy: 4 * scale))
+        } else if duo?.snesPanelHugsPicture == true {
+            // The iPhone Duo upright: the skirt on all four sides.
+            rect = screen.insetBy(dx: -Self.panelSkirt * scale, dy: -Self.panelSkirt * scale)
         } else {
             let top = screen.minY - Self.panelSkirt * scale
             rect = CGRect(x: bounds.minX, y: top, width: bounds.width, height: bottom - top)
@@ -3364,7 +3699,7 @@ struct SuperNintendoSkin: ConsoleSkin {
         // The panel's drop shadow already darkens the body below it; this is the lit lip on the
         // other side of that shadow, and the two together are what make the seam read as one
         // piece of plastic beginning where another ends.
-        if !isLandscape && !cardMode {
+        if !isLandscape && !cardMode && duo?.snesPanelHugsPicture != true {
             let y = rect.maxY + 2.5 * scale
             let lip = UIBezierPath()
             lip.move(to: CGPoint(x: bounds.minX, y: y))
@@ -3442,7 +3777,16 @@ struct SuperNintendoSkin: ConsoleSkin {
         var w = (iconH * aspect + 5 * scale + txt.width + 36 * scale) * 1.125
         var h = (max(iconH, txt.height) + 14 * scale) * 1.125
         let rect: CGRect
-        if cardMode {
+        if let room = duo?.snesBrand, !cardMode {
+            // The iPhone Duo's page: centred in its room, the landscape size (25 % larger)
+            // shrunk to fit.
+            w *= 1.25; h *= 1.25
+            let availW = room.width - 12 * scale, availH = room.height - 8 * scale
+            if w > availW { let f = availW / w; w *= f; h *= f }
+            if h > availH { let f = availH / h; w *= f; h *= f }
+            guard w > 24 * scale else { return }
+            rect = CGRect(x: room.midX - w / 2, y: room.midY - h / 2, width: w, height: h)
+        } else if cardMode {
             w *= 1.5; h *= 1.5
             let cy = max(h / 2 + 8 * scale, (bounds.minY + screen.minY) / 2)
             rect = CGRect(x: bounds.midX - w / 2, y: cy - h / 2, width: w, height: h)
@@ -3500,12 +3844,18 @@ struct SuperNintendoSkin: ConsoleSkin {
 
     private func drawBranding(in rect: CGRect, scale: CGFloat) {
         guard rect.width > 24 * scale, rect.height > 12 * scale else { return }
-        drawRecessedCapsule(rect, fill: bodyMid, scale: scale)
+        // The iPhone Duo's page may set it into the panel: no plate, the icon and the word
+        // in the body colour (`DuoDress.snesBareBrand`).
+        let bare = duo?.snesBareBrand == true
+        if !bare { drawRecessedCapsule(rect, fill: bodyMid, scale: scale) }
         let inset = rect.insetBy(dx: rect.height * 0.34, dy: rect.height * 0.20)
         guard inset.width > 4, inset.height > 4 else { return }
         let iconSide = inset.height
         let gap = iconSide * 0.22
-        if let icon = brandImage {
+        if bare, let icon = RetroPalPalette.brandIcon(tinted: bodyMid) {
+            icon.draw(in: aspectFit(icon.size, in: CGRect(x: inset.minX, y: inset.minY,
+                                                          width: iconSide, height: iconSide)))
+        } else if let icon = brandImage {
             icon.draw(in: aspectFit(icon.size, in: CGRect(x: inset.minX, y: inset.minY,
                                                           width: iconSide, height: iconSide)))
         }
@@ -3520,7 +3870,7 @@ struct SuperNintendoSkin: ConsoleSkin {
             sz = measure("Retro Pal", size: fontSize, kern: kern)
         }
         drawEmbossedText("Retro Pal", at: CGPoint(x: textRect.minX, y: textRect.midY - sz.height / 2),
-                         size: fontSize, color: brandColor, kern: kern, scale: scale)
+                         size: fontSize, color: bare ? bodyMid : brandColor, kern: kern, scale: scale)
     }
 
     // MARK: Relief primitives
@@ -3563,9 +3913,9 @@ struct SuperNintendoSkin: ConsoleSkin {
                          scale: scale)
     }
 
-    private func drawRecessedCapsule(_ rect: CGRect, fill: UIColor, scale: CGFloat) {
+    private func drawRecessedCapsule(_ rect: CGRect, fill: UIColor, scale: CGFloat, cornerScale: CGFloat = 1) {
         guard let ctx = UIGraphicsGetCurrentContext() else { return }
-        let radius = min(rect.width, rect.height) / 2
+        let radius = min(rect.width, rect.height) / 2 * cornerScale
         let path = UIBezierPath(roundedRect: rect, cornerRadius: radius)
         fill.setFill(); path.fill()
         ctx.saveGState(); path.addClip(); ctx.setAlpha(0.5)
@@ -3712,6 +4062,8 @@ struct NintendoEntertainmentSystemSkin: ConsoleSkin {
     var variant: DressVariant = .nostalgia
     var cardMode: Bool = false
     var controllerConnected: Bool = false
+    /// The iPhone Duo's adjusted page (`DuoAdjust`): what it places differently.
+    var duo: DuoDress? = nil
 
     // MARK: Palette
 
@@ -3933,6 +4285,9 @@ struct NintendoEntertainmentSystemSkin: ConsoleSkin {
             rect = CGRect(x: screen.minX - sidePad, y: screen.minY - 12 * scale,
                           width: screen.width + 2 * sidePad, height: bottom - (screen.minY - 12 * scale))
             rect = rect.intersection(bounds.insetBy(dx: 4 * scale, dy: 4 * scale))
+        } else if duo?.nesPanelHugsPicture == true {
+            // The iPhone Duo's inner screen upright: the skirt on all four sides.
+            rect = screen.insetBy(dx: -Self.panelSkirt * scale, dy: -Self.panelSkirt * scale)
         } else {
             let top = screen.minY - Self.panelSkirt * scale
             rect = CGRect(x: bounds.minX, y: top, width: bounds.width, height: bottom - top)
@@ -3954,7 +4309,7 @@ struct NintendoEntertainmentSystemSkin: ConsoleSkin {
         UIColor.black.withAlphaComponent(0.45).setStroke()
         lcd.lineWidth = 1.5 * scale
         lcd.stroke()
-        if !isLandscape && !cardMode {
+        if !isLandscape && !cardMode && duo?.nesPanelHugsPicture != true {
             let y = rect.maxY + 2.5 * scale
             let lip = UIBezierPath()
             lip.move(to: CGPoint(x: bounds.minX, y: y))
@@ -4015,6 +4370,14 @@ struct NintendoEntertainmentSystemSkin: ConsoleSkin {
             w *= 1.5; h *= 1.5
             let cy = max(h / 2 + 8 * scale, (bounds.minY + screen.minY) / 2)
             rect = CGRect(x: bounds.midX - w / 2, y: cy - h / 2, width: w, height: h)
+        } else if duo?.nesBrandAtPad == true, let d = buttons[.dpad], let select = buttons[.btnSelect] {
+            // The iPhone Duo's outer screen upright: bottom left, on the cross's
+            // x and on SELECT and START's pills' y, held clear of SELECT.
+            let pillY = DressKind.nes.pillCenterY(in: select, scale: scale)
+            let room = select.minX - 8 * scale - (bounds.minX + 6 * scale)
+            if w > room { let f = room / w; w *= f; h *= f }
+            let x = min(max(bounds.minX + 6 * scale, d.midX - w / 2), select.minX - 8 * scale - w)
+            rect = CGRect(x: x, y: pillY - h / 2, width: w, height: h)
         } else if isLandscape {
             // Above the cross, on the cross's own centre line, in the band between the top of the
             // page and the top of the up arrow. That band is empty on this console (the picture
@@ -4213,6 +4576,8 @@ struct PlayStationSkin: ConsoleSkin {
     /// each in a darker recess, in the phone's top corners on its side and
     /// under the picture's corners upright (`drawPSPShoulders`).
     var pspShoulders: Bool = false
+    /// The iPhone Duo's adjusted page (`DuoAdjust`): what it places differently.
+    var duo: DuoDress? = nil
 
     // MARK: Palette
 
@@ -4852,6 +5217,24 @@ struct PlayStationSkin: ConsoleSkin {
         // is a letter nobody reads. Nostalgia keeps the engraving everywhere, its
         // shell being pale enough that a cut still shows.
         let ink: UIColor? = variant == .retroPal ? markInk : nil
+        // The iPhone Duo's page (`DuoDress.ps1Brand`): centred in its room, as
+        // large as fits (70 % of its height), held to its width.
+        if let room = duo?.ps1Brand, !cardMode, !pspShoulders {
+            var h = room.height * 0.7
+            var w = h * aspect
+            if w > room.width { w = room.width; h = w / aspect }
+            guard h > 12 * scale else { return }
+            let plaque = CGRect(x: room.midX - w / 2, y: room.midY - h / 2, width: w, height: h)
+            if duo?.ps1BrandOnPlateauTone == true {
+                // The plate in the colour of the cross shapes on the two plateaus
+                // (`drawRaisedGround`).
+                Self.drawPlaque(in: plaque, plate: groundTone.rpMixed(with: markInk, 0.5),
+                                icon: brandImage, ink: ink, scale: scale)
+            } else {
+                drawBrandPlaque(in: plaque, ink: ink, scale: scale)
+            }
+            return
+        }
         if cardMode {
             // THE CARD gets it above the picture, centred, like the landscape
             // page. It cannot take the portrait rule: that one hangs the plaque
@@ -4944,6 +5327,20 @@ struct PlayStationSkin: ConsoleSkin {
         // THE PSP, upright (asked 2026-10-10): above the triangle, centred on
         // it, as large as the room between R's recess and CLIP above and the
         // triangle below allows, and never into the cross's column.
+        // The iPhone Duo's page (`DuoDress.pspBrand`): centred in its room, the size the
+        // rule below gives, never into the cross's column.
+        if pspShoulders, let room = duo?.pspBrand {
+            let halfRoom = min(room.midX - (buttons[.dpad]?.maxX ?? bounds.minX) - margin,
+                               bounds.maxX - margin - room.midX)
+            guard room.height > 0, halfRoom > 0 else { return }
+            var h = min(room.height, 40 * scale)
+            var w = h * aspect
+            if w > halfRoom * 2 { w = halfRoom * 2; h = w / aspect }
+            guard h > 12 * scale else { return }
+            drawBrandPlaque(in: CGRect(x: room.midX - w / 2, y: room.midY - h / 2, width: w, height: h),
+                            ink: ink, scale: scale)
+            return
+        }
         if pspShoulders, let tri = buttons[.btnX] {
             let above = [buttons[.btnR].map { $0.maxY + ControlLayoutDefaults.pspShoulderRecessDepth * scale },
                          buttons[.btnClip]?.maxY, buttons[.btnMenu]?.maxY]
@@ -5233,6 +5630,8 @@ struct NintendoSixtyFourSkin: ConsoleSkin {
     var variant: DressVariant = .nostalgia
     /// The share card: the plaque goes above the picture, as on every card.
     var cardMode: Bool = false
+    /// The iPhone Duo's adjusted page (`DuoAdjust`): what it places differently.
+    var duo: DuoDress? = nil
 
     private var body: UIColor {
         variant.n64.body
@@ -5316,8 +5715,17 @@ struct NintendoSixtyFourSkin: ConsoleSkin {
         if isLandscape {
             let band = screen.minY - bounds.minY
             guard band > 14 * scale else { return }
+            // The iPhone Duo's page may ask for it larger (`DuoDress.n64BrandScale`).
+            let grow = duo?.n64BrandScale ?? 1
             plaque(centre: CGPoint(x: bounds.midX, y: (bounds.minY + screen.minY) / 2),
-                   height: Swift.min(band * 0.62, 30 * scale), maxWidth: room)
+                   height: Swift.min(band * 0.62, 30 * scale) * grow, maxWidth: room)
+            return
+        }
+        // The iPhone Duo's page (`DuoDress.n64Brand`): centred in its room.
+        if let r = duo?.n64Brand {
+            guard r.width > 24 * scale else { return }
+            plaque(centre: CGPoint(x: r.midX, y: r.midY),
+                   height: Swift.min(r.height * 0.62, 30 * scale), maxWidth: r.width)
             return
         }
         if LayoutFamily.of(bounds.size) == .tablet {
@@ -5365,7 +5773,11 @@ struct NintendoSixtyFourSkin: ConsoleSkin {
         let clearance = Self.screenFrameClearance * scale
         var band = Self.screenFrameWidth * scale
         // Never onto a control: the band stops `clearance` short of the nearest.
-        for (_, f) in buttons {
+        // On the iPhone Duo L and R may be glued under it
+        // (`DuoDress.n64ShouldersUnderScreen`): the band keeps its width, they
+        // are set against it.
+        let glued = duo?.n64ShouldersUnderScreen == true
+        for (e, f) in buttons where !(glued && (e == .btnL || e == .btnR)) {
             let dx = max(screen.minX - f.maxX, f.minX - screen.maxX, 0)
             let dy = max(screen.minY - f.maxY, f.minY - screen.maxY, 0)
             guard dx > 0 || dy > 0 else { continue }
@@ -5460,12 +5872,19 @@ struct NintendoSixtyFourSkin: ConsoleSkin {
             p.close()
             drawSoftly(p, fill: shoulderFill, feather: 5 * scale)
         }
-        if let l = buttons[.btnL] { shoulder(l, side: -1) }
-        if let r = buttons[.btnR] { shoulder(r, side: 1) }
+        // The iPhone Duo's inner screen on its side: L and R glued under the
+        // picture's frame (`DuoDress.n64ShouldersUnderScreen`), no shoulder
+        // recess round them, their seat flat on top as they are.
+        let glued = duo?.n64ShouldersUnderScreen == true
+        if !glued {
+            if let l = buttons[.btnL] { shoulder(l, side: -1) }
+            if let r = buttons[.btnR] { shoulder(r, side: 1) }
+        }
 
-        // The seats, the shape each button draws, grown a little.
+        // The seats, the shape each button draws, grown a little. None under
+        // the glued bars (his note, 2026-12-02: no surround round them).
         let seat = 4 * scale
-        for element in [ControlElement.btnL, .btnR] {
+        for element in [ControlElement.btnL, .btnR] where !glued {
             guard let f = buttons[element] else { continue }
             PlayStationSkin.carveWell(UIBezierPath(roundedRect: f, cornerRadius: f.height / 2),
                                       lip: seat, fill: shoulderFill, scale: scale)
@@ -5718,6 +6137,8 @@ struct MegaDriveSkin: ConsoleSkin {
     var variant: DressVariant = .nostalgia
     /// The share card: the plaque goes above the picture, as on every card.
     var cardMode: Bool = false
+    /// The iPhone Duo's adjusted page (`DuoAdjust`): what it places differently.
+    var duo: DuoDress? = nil
 
     private var body: UIColor { variant.md.body }
 
@@ -6007,6 +6428,13 @@ struct MegaDriveSkin: ConsoleSkin {
         }
         let room = bounds.width - 32 * scale
 
+        // The iPhone Duo's page (`DuoDress.mdBrand`): centred in its room, the
+        // side page's height, shrunk to fit.
+        if let r = duo?.mdBrand, !cardMode {
+            plaque(centre: CGPoint(x: r.midX, y: r.midY),
+                   height: Swift.min(r.height * 0.62, 30 * scale), maxWidth: r.width - 16 * scale)
+            return
+        }
         if cardMode {
             let top = screen.minY
             guard top > 20 * scale else { return }
@@ -6078,6 +6506,8 @@ struct MasterSystemSkin: ConsoleSkin {
     var variant: DressVariant = .nostalgia
     var cardMode: Bool = false
     var controllerConnected: Bool = false
+    /// The iPhone Duo's adjusted page (`DuoAdjust`): what it places differently.
+    var duo: DuoDress? = nil
 
     private var look: DressKind.SegaLook { DressKind.smsLook(variant) }
     private var body: UIColor { look.body }
@@ -6276,7 +6706,10 @@ struct MasterSystemSkin: ConsoleSkin {
     private func drawBrand(_ ctx: CGContext, bounds: CGRect, frame: CGRect,
                            buttons: [ControlElement: CGRect], isLandscape: Bool, scale: CGFloat) {
         var area: CGRect
-        if cardMode {
+        if let room = duo?.smsBrand, !cardMode {
+            // The iPhone Duo's page: the room it gives the mark.
+            area = room
+        } else if cardMode {
             guard frame.minY - bounds.minY > 24 * scale else { return }
             area = CGRect(x: bounds.midX - 90 * scale, y: bounds.minY + 6 * scale,
                           width: 180 * scale, height: frame.minY - bounds.minY - 12 * scale)
@@ -6295,7 +6728,12 @@ struct MasterSystemSkin: ConsoleSkin {
                           width: menuLeft - bounds.minX - 28 * scale, height: floor - top - 10 * scale)
         }
         // The word's own proportions decide its size; the stripes fill its box.
-        let cap = min(area.height * 0.55, area.width / SegaLettering.width("RETRO PAL", cap: 1) * 0.86)
+        // On the iPhone Duo's outer screen upright the box is the room's width
+        // (his note: the width of 1 and 2), the word sized so it fits.
+        let fills = duo?.smsBrandFillsWidth == true && duo?.smsBrand != nil
+        let cap = fills
+            ? min(area.height * 0.55, area.width / (SegaLettering.width("RETRO PAL", cap: 1) + 0.8))
+            : min(area.height * 0.55, area.width / SegaLettering.width("RETRO PAL", cap: 1) * 0.86)
         guard cap > 7 * scale else { return }
         let wordW = SegaLettering.width("RETRO PAL", cap: cap)
         let box = CGRect(x: area.midX - wordW / 2 - cap * 0.4, y: area.midY - cap * 0.95,
@@ -6395,6 +6833,9 @@ struct GameGearSkin: ConsoleSkin {
     var variant: DressVariant = .nostalgia
     var cardMode: Bool = false
     var controllerConnected: Bool = false
+    /// The iPhone Duo's adjusted page (1.3.6, `DuoAdjust.gameBoy`, his Game Boy notes on
+    /// the Game Gear): where the plaque stands there. nil everywhere else: as before.
+    var duo: DuoDress? = nil
 
     private var look: DressKind.SegaLook { DressKind.ggLook(variant) }
     private var body: UIColor { look.body }
@@ -6674,6 +7115,15 @@ struct GameGearSkin: ConsoleSkin {
     private func drawSpeaker(bounds: CGRect, panel: CGRect, buttons: [ControlElement: CGRect],
                              isLandscape: Bool, scale: CGFloat) {
         guard let pad = buttons[.dpad] else { return }
+        // The iPhone Duo's inner screen on its side (`DuoDress.ggSpeakerCentre`): the
+        // speaker at the given centre, its phone pitch, narrowed to the gutter.
+        if let centre = duo?.ggSpeakerCentre {
+            let column = 2 * min(centre.x - bounds.minX, panel.minX - centre.x) - 16 * scale
+            let pitch = min(column / 9.2, 11 * scale)
+            guard pitch > 3 * scale else { return }
+            drawSpeakerGrid(centre: centre, pitch: pitch, scale: scale)
+            return
+        }
         let lowestLeft = pad.maxY
         let floor = bounds.maxY - (isLandscape ? 10 : 18) * scale
         let roomH = floor - (lowestLeft + 10 * scale)
@@ -6688,6 +7138,11 @@ struct GameGearSkin: ConsoleSkin {
         let pitch = min(roomH / 6.4, column / 9.2, 11 * scale)
         guard pitch > 3 * scale else { return }
         let centre = CGPoint(x: pad.midX, y: lowestLeft + 10 * scale + roomH / 2)
+        drawSpeakerGrid(centre: centre, pitch: pitch, scale: scale)
+    }
+
+    /// The speaker's grid of holes at `centre` and `pitch` (`drawSpeaker`).
+    private func drawSpeakerGrid(centre: CGPoint, pitch: CGFloat, scale: CGFloat) {
         let hole = pitch * 0.52
         let angle = -CGFloat.pi * 12 / 180
         for row in 0..<5 {
@@ -6742,6 +7197,13 @@ struct GameGearSkin: ConsoleSkin {
             guard top > 20 * scale else { return }
             plaque(centre: CGPoint(x: bounds.midX, y: bounds.minY + top / 2),
                    height: min(26 * scale, top * 0.5), maxWidth: bounds.width - 32 * scale)
+            return
+        }
+        // The iPhone Duo's page (`DuoDress.gbBrand`): centred in its room, at the size it
+        // has on its side, shrunk to fit.
+        if let room = duo?.gbBrand, !controllerConnected {
+            plaque(centre: CGPoint(x: room.midX, y: room.midY),
+                   height: min(room.height * 0.72, 34 * scale), maxWidth: room.width - 32 * scale)
             return
         }
         if !isLandscape {

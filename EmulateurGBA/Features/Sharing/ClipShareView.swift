@@ -114,8 +114,8 @@ struct ClipShareView: View {
     /// Sheet height fitted to the square clip card + buttons (+ hint + picker), as a
     /// screen fraction. Portrait only; landscape uses `.large`.
     private var detentFraction: CGFloat {
-        let w = UIScreen.main.bounds.width
-        let h = UIScreen.main.bounds.height
+        let w = AppScreen.bounds.width
+        let h = AppScreen.bounds.height
         let estimated = (w - 24) + 200 + (hintText != nil ? 52 : 0) + (isPro ? 50 : 0)
         return min(0.96, estimated / h)
     }

@@ -43,6 +43,8 @@ struct RetroAchievementsLandscapeView: View {
     /// An iPad window: a wider profile column, a capped column of games.
     @TabletSurface private var isTablet
     @Environment(\.surfaceSafeAreaInsets) private var surfaceInsets
+    /// The iPhone Duo window, nil on every other device (review 2026-11-27).
+    @Environment(\.duoWindow) private var duoWindow
     /// Observed so a theme change repaints this surface.
     @ObservedObject private var themeStore = LandscapeThemeStore.shared
 
@@ -56,6 +58,7 @@ struct RetroAchievementsLandscapeView: View {
                 VStack(spacing: 0) {
                     topBar
                         .padding(.horizontal, 24)
+                        .duoBarClearsStatusColumn(duoWindow, insets: insets)
                         .padding(.top, LandscapeChrome.barTopPadding(tablet: isTablet, insets: insets))
                     // Upright on an iPad the profile stands above the games in
                     // one scroll; on its side the two are columns.

@@ -608,6 +608,8 @@ struct LandscapeListScaffold<Content: View>: View {
     /// An iPad window: the list is capped to a readable width.
     @TabletSurface private var isTablet
     @Environment(\.surfaceSafeAreaInsets) private var surfaceInsets
+    /// The iPhone Duo window, nil on every other device (review 2026-11-27).
+    @Environment(\.duoWindow) private var duoWindow
 
     var body: some View {
         let insets = LandscapeChrome.insets(surfaceInsets)
@@ -648,6 +650,7 @@ struct LandscapeListScaffold<Content: View>: View {
                 }
                 .frame(height: 40)
                 .padding(.horizontal, 24)
+                .duoBarClearsStatusColumn(duoWindow, insets: insets)
                 .padding(.top, LandscapeChrome.barTopPadding(tablet: isTablet, insets: insets))
                 content()
                     .scrollContentBackground(.hidden)
@@ -857,6 +860,18 @@ struct LibraryEmptyLandscapeView: View {
     @State private var showThemePicker = false
     /// The supported formats, from the link under the first step (2026-10-31).
     @State private var showFormats = false
+    /// The iPhone Duo window, nil on every other device (his review, 2026-11-27).
+    @Environment(\.duoWindow) private var duoWindow
+
+    /// The Duo's outer screen upright: the welcome fills the width up to the
+    /// status column and fits the screen, the Library · Settings bar is ours.
+    private var duoOuterUpright: Bool { upright && duoWindow?.screen == .outer }
+    /// The Duo's outer screen on its side: the Settings circle stands in the
+    /// status column, centred, clear of the camera.
+    private var duoOuterWide: Bool { !upright && !isTablet && duoWindow?.screen == .outer }
+    /// The Duo's inner screen on its side: the two columns of a phone on its
+    /// side, the iPad's pill kept.
+    private var duoInnerWide: Bool { duoWindow?.isInnerWide == true }
 
     var body: some View {
         let insets = LandscapeChrome.insets(surfaceInsets)
@@ -882,10 +897,15 @@ struct LibraryEmptyLandscapeView: View {
                 }
                 .frame(height: 40)
                 .padding(.horizontal, 24)
+                // The Duo's inner screen on its side: clear of the time and
+                // the Wi-Fi, which stand in the status column at the right.
+                .padding(.trailing, duoInnerWide ? insets.right : 0)
                 .padding(.top, LandscapeChrome.barTopPadding(tablet: isTablet, upright: upright, insets: insets))
 
                 Group {
-                    if isTablet || upright {
+                    if duoOuterUpright {
+                        duoOuterUprightFits
+                    } else if (isTablet || upright) && !duoInnerWide {
                         // An iPad, either way up (decided on device, 2026-09-05): the
                         // pitch above the steps as the upright phone shows them, the
                         // whole block centred vertically when it fits the window,
@@ -928,7 +948,7 @@ struct LibraryEmptyLandscapeView: View {
                         // stands over the right column's foot, the SE), then the
                         // consoles on one moving line. Only if none fits does it
                         // scroll. Nothing is cut (rule 8).
-                        let cornerRoom: CGFloat = insets.right < 44 ? 40 : 0
+                        let cornerRoom: CGFloat = duoOuterWide ? 0 : (insets.right < 44 ? 40 : 0)
                         ViewThatFits(in: .vertical) {
                             phoneColumns(compact: false, legalLeft: false, oneLine: false, cornerRoom: cornerRoom)
                             phoneColumns(compact: true, legalLeft: false, oneLine: false, cornerRoom: cornerRoom)
@@ -950,7 +970,11 @@ struct LibraryEmptyLandscapeView: View {
                     }
                 }
                 .padding(.leading, 24 + insets.left)
-                .padding(.trailing, 24 + insets.right)
+                // Upright the page keeps the side insets already (it ignores
+                // the top only); on the Duo's outer screen that side inset is
+                // the 84-point status column, and adding it again left the
+                // welcome a third narrower than the screen (review 2026-11-27).
+                .padding(.trailing, 24 + (duoOuterUpright ? 0 : insets.right))
                 .padding(.top, 12)
                 .padding(.bottom, 22)
             }
@@ -962,9 +986,18 @@ struct LibraryEmptyLandscapeView: View {
                 }
             }
 
-            // Upright the tab bar stays and Settings is a tab, so no circle;
-            // an iPad has the pill at the bottom for it (2026-09-08).
-            if !upright && !isTablet {
+            if duoOuterWide {
+                // The Duo's outer screen on its side (review 2026-11-27): the
+                // corner was under the camera; the circle stands in the status
+                // column, the camera's side, centred.
+                let onLeft = DuoChrome.columnOnLeft(insets)
+                FocusableButton(shape: .capsule, action: onSettings) {
+                    LandscapeChrome.circle(systemName: "gearshape")
+                }
+                .accessibilityLabel(NSLocalizedString("tab.settings", comment: ""))
+                .padding(onLeft ? .leading : .trailing, DuoChrome.columnInset(.outer) - 20)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: onLeft ? .leading : .trailing)
+            } else if !upright && !isTablet {
                 FocusableButton(shape: .capsule, action: onSettings) {
                     LandscapeChrome.circle(systemName: "gearshape")
                 }
@@ -981,8 +1014,57 @@ struct LibraryEmptyLandscapeView: View {
         .frame(width: geo.size.width, height: geo.size.height)
         }
         .ignoresSafeArea(edges: upright ? .top : .all)
+        .duoRail(duoOuterUpright ? duoWindow : nil, selected: .library) { tab in
+            if tab == .settings { onSettings() }
+        }
         .environment(\.colorScheme, .dark)
         .sheet(isPresented: $showFormats) { GameFormatsSheet() }
+    }
+
+    /// The welcome on the Duo's outer screen upright (review 2026-11-27): the
+    /// whole of it on one screen, the call to action included. The iPhone's
+    /// two spacings first, then tighter type and spacing, then the consoles
+    /// on one moving line, and only then a scroll. Nothing is cut (rule 8).
+    private var duoOuterUprightFits: some View {
+        ViewThatFits(in: .vertical) {
+            VStack(spacing: 24) {
+                pitchColumn
+                stepsColumn
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+            VStack(spacing: 12) {
+                pitchColumn
+                stepsColumn
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+            VStack(spacing: 10) {
+                pitchContent(compact: true)
+                compactStepsColumn
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+            VStack(spacing: 10) {
+                pitchContent(compact: true, oneLine: true)
+                compactStepsColumn
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(spacing: 12) {
+                    pitchColumn
+                    stepsColumn
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+    }
+
+    /// The steps column in its tighter type, for the Duo's outer screen.
+    private var compactStepsColumn: some View {
+        VStack(spacing: 8) {
+            stepsCard(compact: true)
+            LibraryImportCTA(action: onImport, compact: true)
+            romHint(compact: true)
+            legalNote
+        }
     }
 
     /// The welcome on a phone on its side, in one of its fits (see `body`):
@@ -1168,6 +1250,19 @@ struct LibraryLandscapeView: View {
     /// of the Settings circle (2026-09-08, see `LandscapeChrome.tabPill`).
     @TabletSurface private var isTablet
     @Environment(\.surfaceSafeAreaInsets) private var surfaceInsets
+    /// The iPhone Duo window, nil on every other device (his review, 2026-11-27).
+    @Environment(\.duoWindow) private var duoWindow
+
+    /// The Duo's outer screen upright: the bar's first row moves into the
+    /// status column under the time and the Wi-Fi, and the Library · Settings
+    /// bar is ours, at the column's foot.
+    private var duoOuterUpright: Bool { upright && duoWindow?.screen == .outer }
+    /// The Duo's outer screen on its side: Settings centred between (i) and
+    /// the edge; with the camera at the top left, sort under the camera.
+    private var duoOuterWide: Bool { !upright && duoWindow?.screen == .outer && duoWindow?.isWide == true }
+    /// The Duo's inner screen on its side: smaller covers, the bar's circles
+    /// and Settings in the status column, no pill (a phone on its side's way).
+    private var duoInnerWide: Bool { !upright && duoWindow?.isInnerWide == true }
 
     @State private var selectedIndex = 0
     /// Observed so a theme change repaints this surface.
@@ -1233,7 +1328,10 @@ struct LibraryLandscapeView: View {
     var body: some View {
         GeometryReader { geo in
             let size = geo.size
-            let side = isTablet ? Self.tabletTileSide(for: size) : Self.tileSide(forHeight: size.height)
+            // The Duo's inner screen on its side takes covers a fifth smaller
+            // (review 2026-11-27); every other window is unchanged.
+            let side = (isTablet ? Self.tabletTileSide(for: size) : Self.tileSide(forHeight: size.height))
+                * (duoInnerWide ? 0.8 : 1)
             let geometry = LibraryCarouselGeometry(itemSide: side, count: items.count)
             // The library ignores the insets on a phone on its side on
             // purpose (header); an iPad shows a status bar in both
@@ -1250,7 +1348,9 @@ struct LibraryLandscapeView: View {
                 // the bottom is the tab bar's (the safe area is kept there).
                 VStack(spacing: 0) {
                     if upright {
-                        uprightTopBar
+                        Group {
+                            if duoOuterUpright { duoOuterUprightTopBar } else { uprightTopBar }
+                        }
                             .padding(.horizontal, 24)
                             .padding(.top, LandscapeChrome.barTopPadding(tablet: isTablet, upright: true, insets: insets))
                         // The bar has no bottom padding of its own (two 40-point
@@ -1271,6 +1371,9 @@ struct LibraryLandscapeView: View {
                     } else {
                         topBar
                             .padding(.horizontal, 24)
+                            // The Duo's inner screen on its side: the bar stops
+                            // at the status column, where its circles stand.
+                            .padding(.trailing, duoInnerWide ? insets.right : 0)
                             .padding(.top, LandscapeChrome.barTopPadding(tablet: isTablet, insets: insets))
                         if let spotlight {
                             spotlight
@@ -1289,26 +1392,69 @@ struct LibraryLandscapeView: View {
                         // Play and (i) and under the bar's plus (2026-09-07). The row
                         // spans the width so the overlay's trailing edge is the
                         // screen's, 24 points in like the bar's.
-                        actionRow
-                            .frame(maxWidth: .infinity)
-                            .overlay(alignment: .trailing) {
-                                // An iPad has the pill at the bottom for
-                                // that (2026-09-08).
-                                if !isTablet {
-                                    settingsButton.padding(.trailing, 24)
+                        Group {
+                            if duoOuterWide {
+                                // The Duo's outer screen on its side (review
+                                // 2026-11-27): Settings level with Play and
+                                // (i), centred between (i) and the screen's edge.
+                                HStack(spacing: 0) {
+                                    Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+                                    actionRow.fixedSize()
+                                    settingsButton.frame(maxWidth: .infinity)
                                 }
+                            } else {
+                                actionRow
+                                    .frame(maxWidth: .infinity)
+                                    .overlay(alignment: .trailing) {
+                                        // An iPad has the pill at the bottom for
+                                        // that (2026-09-08); the Duo's inner
+                                        // screen on its side, the status column.
+                                        if !isTablet {
+                                            settingsButton.padding(.trailing, 24)
+                                        }
+                                    }
                             }
+                        }
                             .padding(.top, 6)
                         Spacer(minLength: 6)
                     }
                 }
                 .padding(.bottom, upright ? 0 : 22)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    if isTablet {
+                    if isTablet && !duoInnerWide {
                         LandscapeChrome.tabPill(selected: .library, insets: insets) { tab in
                             if tab == .settings { onSettings() }
                         }
                     }
+                }
+
+                if let duoWindow, duoOuterUpright || duoInnerWide {
+                    // The status column under the time and the Wi-Fi (review
+                    // 2026-11-27). Upright: the plus, sort, RetroAchievements,
+                    // the story, the looks. On its side: the plus,
+                    // RetroAchievements, the story, the looks, then Settings.
+                    DuoChrome.column {
+                        importButton
+                        if duoOuterUpright { sortButton }
+                        raButton
+                        statsButton
+                        themeButton
+                        if duoInnerWide { settingsButton }
+                    }
+                    .padding(.top, DuoChrome.columnFirstY(duoWindow.screen) - 20)
+                    .padding(.trailing, DuoChrome.columnInset(duoWindow.screen) - 20)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                    // Measured from the window's edge: upright the surface
+                    // keeps its side insets, and the column IS that inset.
+                    .ignoresSafeArea()
+                }
+                if duoOuterWide && DuoChrome.columnOnLeft(insets) {
+                    // The camera at the top left: sort comes down under it, the
+                    // rest of the bar stays where it is (its place is kept empty).
+                    sortButton
+                        .padding(.top, DuoChrome.belowCameraY - 20)
+                        .padding(.leading, DuoChrome.columnInset(.outer) - 20)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 }
 
                 if let playMenu {
@@ -1329,6 +1475,9 @@ struct LibraryLandscapeView: View {
         // Upright the bottom edge is the tab bar's and is kept, so the List
         // scrolls clear of it; on its side the surface runs edge to edge.
         .ignoresSafeArea(edges: upright ? .top : .all)
+        .duoRail(duoOuterUpright ? duoWindow : nil, placement: .foot, selected: .library) { tab in
+            if tab == .settings { onSettings() }
+        }
         // Scoped to this subtree, NOT `preferredColorScheme`, which would
         // reach the whole window and darken Settings and Game Details too:
         // the materials and the system controls here read as dark whatever
@@ -1434,6 +1583,20 @@ struct LibraryLandscapeView: View {
         .frame(height: 90)
     }
 
+    /// The upright bar on the Duo's outer screen (review 2026-11-27): the
+    /// search field and the controller badge only; the first row's circles
+    /// stand in the status column (see `body`).
+    private var duoOuterUprightTopBar: some View {
+        HStack(spacing: 10) {
+            searchField
+                .frame(minWidth: Self.searchMinWidth, maxWidth: 300)
+            Spacer(minLength: 8)
+            ControllerStatusBadge(tint: .white)
+                .layoutPriority(1)
+        }
+        .frame(height: 40)
+    }
+
     /// Opens the sort panel (2026-09-07). A system menu with the console
     /// submenu grew taller than a phone on its side and was pushed back up by
     /// the system after opening, a visible jump; the panel lays itself out
@@ -1444,15 +1607,39 @@ struct LibraryLandscapeView: View {
             Haptics.tap()
             showSortPicker = true
         } label: {
-            LandscapeChrome.circle(systemName: "arrow.up.arrow.down")
+            if sortOrder == .byConsole && !consoleFilter.isEmpty {
+                // One console shown (his ask, 2026-12-07): its drawing first,
+                // the sort arrows small under it, so "only DS games" reads at
+                // a glance. Every other order keeps the plain circle.
+                VStack(spacing: 1) {
+                    ConsoleMark(systemType: consoleFilter, width: 26, height: 17)
+                    Image(systemName: "arrow.up.arrow.down")
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundStyle(.white.opacity(0.85))
+                }
+                .frame(width: 40, height: 40)
+                .background(LandscapeChrome.glass(Circle()))
+                .contentShape(Circle())
+            } else {
+                LandscapeChrome.circle(systemName: "arrow.up.arrow.down")
+            }
         }
-        .accessibilityLabel(sortOrder.displayName)
+        .accessibilityLabel(sortOrder == .byConsole && !consoleFilter.isEmpty
+            ? "\(sortOrder.displayName), \(SystemColor.name(consoleFilter))"
+            : sortOrder.displayName)
     }
 
     /// The look of every landscape surface, chosen here, left of the Retro
     /// story card (decided on device, 2026-09-05); then the card, the trophy and the plus.
     @ViewBuilder
     private var barTrailingButtons: some View {
+        themeButton
+        statsButton
+        raButton
+        importButton
+    }
+
+    private var themeButton: some View {
         FocusableButton(shape: .capsule) {
             Haptics.tap()
             showThemePicker = true
@@ -1460,15 +1647,25 @@ struct LibraryLandscapeView: View {
             LandscapeChrome.circle(systemName: "paintpalette")
         }
         .accessibilityLabel(themeStore.theme.name)
+    }
 
+    @ViewBuilder
+    private var statsButton: some View {
         if showsStats {
             FocusableButton(shape: .capsule, action: onStats) { LandscapeChrome.circle(systemName: "chart.bar.xaxis") }
                 .accessibilityLabel(NSLocalizedString("story.title", comment: ""))
         }
+    }
+
+    @ViewBuilder
+    private var raButton: some View {
         if showsRA {
             FocusableButton(shape: .capsule, action: onRA) { LandscapeChrome.circle(systemName: "trophy") }
                 .accessibilityLabel("RetroAchievements")
         }
+    }
+
+    private var importButton: some View {
         FocusableButton(shape: .capsule, action: onImport) { LandscapeChrome.accentCircle(systemName: "plus") }
             .accessibilityLabel(NSLocalizedString("guide.importRom.title", comment: ""))
     }
@@ -1479,18 +1676,33 @@ struct LibraryLandscapeView: View {
 
     private var topBar: some View {
         HStack(spacing: 10) {
-            sortButton
+            if duoOuterWide && DuoChrome.columnOnLeft(LandscapeChrome.insets(surfaceInsets)) {
+                // Under the camera, sort stands lower (see `body`); its place
+                // is kept so nothing else on the bar moves.
+                Color.clear.frame(width: 40, height: 40)
+            } else {
+                sortButton
+            }
 
             searchField
                 .frame(minWidth: Self.searchMinWidth, maxWidth: isTablet ? 360 : 300)
 
-            Spacer(minLength: 8)
+            if duoInnerWide {
+                // The Duo's inner screen on its side (review 2026-11-27): the
+                // badge right of the search field; the circles are in the
+                // status column.
+                ControllerStatusBadge(tint: .white)
+                    .layoutPriority(1)
+                Spacer(minLength: 8)
+            } else {
+                Spacer(minLength: 8)
 
-            // Served first, like the upright bar's (see there).
-            ControllerStatusBadge(tint: .white)
-                .layoutPriority(1)
+                // Served first, like the upright bar's (see there).
+                ControllerStatusBadge(tint: .white)
+                    .layoutPriority(1)
 
-            barTrailingButtons
+                barTrailingButtons
+            }
         }
         .frame(height: 40)
     }
@@ -2053,19 +2265,27 @@ struct LibraryLandscapeTile: View {
         }
         .frame(width: side, height: side)
         .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-        .overlay(alignment: .topLeading) {
-            // The console's own drawing, the one the stats card and the
-            // website use, very small, on a near-opaque dark pill so it reads
-            // on any art.
+        .overlay(alignment: .topTrailing) {
+            // The console's own drawing, the one every other surface and the
+            // website show, in the cover's top right corner (asked
+            // 2026-11-06, with the voxel drawings). Sized from the cover, a
+            // box of 17 by 12 percent of its side (about 25 x 18 points on a
+            // phone): the shaded machines need about 18 points to read, and
+            // the old 10 x 7.5 percent made them a smudge. On a LIGHT chip,
+            // not the dark one the flat drawings sat on: half the set is dark
+            // plastic (N64, Mega Drive, Master System, Game Gear, PSP, 3DS),
+            // which disappeared into black, while the light machines keep
+            // their own dark outline on white. Measured on mocks over real
+            // covers.
             if showsConsoleTag, let system = game.systemType {
-                ConsoleMark(systemType: system, width: side * 0.1, height: side * 0.075)
-                    .padding(.horizontal, 3)
-                    .padding(.vertical, 2)
+                ConsoleMark(systemType: system, width: side * 0.17, height: side * 0.12)
+                    .padding(.horizontal, side * 0.035)
+                    .padding(.vertical, side * 0.022)
                     .background(
-                        RoundedRectangle(cornerRadius: 3, style: .continuous)
-                            .fill(Color.black.opacity(0.8))
+                        RoundedRectangle(cornerRadius: side * 0.04, style: .continuous)
+                            .fill(Color.white.opacity(0.88))
                     )
-                    .padding(8)
+                    .padding(side * 0.05)
                     .accessibilityHidden(true)
             }
         }

@@ -483,7 +483,7 @@
 				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
 				CODE_SIGN_ENTITLEMENTS = RetroPalWidgetExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 37;
+				CURRENT_PROJECT_VERSION = 38;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = RetroPalWidget/Info.plist;
@@ -495,7 +495,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.3.5;
+				MARKETING_VERSION = 1.3.6;
 				PRODUCT_BUNDLE_IDENTIFIER = com.retropal.RetroPalWidget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -515,7 +515,7 @@
 				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
 				CODE_SIGN_ENTITLEMENTS = RetroPalWidgetExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 37;
+				CURRENT_PROJECT_VERSION = 38;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = RetroPalWidget/Info.plist;
@@ -527,7 +527,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.3.5;
+				MARKETING_VERSION = 1.3.6;
 				PRODUCT_BUNDLE_IDENTIFIER = com.retropal.RetroPalWidget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -666,10 +666,34 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = EmulateurGBA/EmulateurGBA.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 37;
+				CURRENT_PROJECT_VERSION = 38;
 				DEVELOPMENT_ASSET_PATHS = "\"EmulateurGBA/Preview Content\"";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
+				"EXCLUDED_SOURCE_FILE_NAMES[sdk=iphoneos*]" = SimulatorCoreStubs.mm;
+				"EXCLUDED_SOURCE_FILE_NAMES[sdk=iphonesimulator*]" = (
+					libmelonds-core.a,
+					libteakra.a,
+					libmesen-core.a,
+					libpcsx-core.a,
+					libn64-core.a,
+					libmd-core.a,
+					libpsp-core.a,
+					libctr-core.a,
+					libarchive-ios.a,
+					MoltenVK.xcframework,
+					MelonDSBridge.mm,
+					MelonDSPlatform.cpp,
+					MesenBridge.mm,
+					PCSXBridge.mm,
+					N64Bridge.mm,
+					N64VulkanFrontend.mm,
+					BlastEmBridge.mm,
+					PSPBridge.mm,
+					CTRBridge.mm,
+					GameArchiveReader.c,
+					RADiscFileReader.c,
+				);
 				HEADER_SEARCH_PATHS = (
 					"$(SRCROOT)/Vendor/mgba/include",
 					"$(SRCROOT)/Vendor/mgba/src",
@@ -705,7 +729,7 @@
 					"$(SRCROOT)/Vendor/azahar-ios/lib",
 					"$(SRCROOT)/Vendor/archive-ios/lib",
 				);
-				MARKETING_VERSION = 1.3.5;
+				MARKETING_VERSION = 1.3.6;
 				PRODUCT_BUNDLE_IDENTIFIER = com.retropal;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -722,11 +746,39 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = EmulateurGBA/EmulateurGBA.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 37;
+				CURRENT_PROJECT_VERSION = 38;
 				DEVELOPMENT_ASSET_PATHS = "\"EmulateurGBA/Preview Content\"";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				EXCLUDED_SOURCE_FILE_NAMES = "demo-*.jpg";
+				"EXCLUDED_SOURCE_FILE_NAMES[sdk=iphoneos*]" = (
+					"demo-*.jpg",
+					SimulatorCoreStubs.mm,
+				);
+				"EXCLUDED_SOURCE_FILE_NAMES[sdk=iphonesimulator*]" = (
+					libmelonds-core.a,
+					libteakra.a,
+					libmesen-core.a,
+					libpcsx-core.a,
+					libn64-core.a,
+					libmd-core.a,
+					libpsp-core.a,
+					libctr-core.a,
+					libarchive-ios.a,
+					MoltenVK.xcframework,
+					MelonDSBridge.mm,
+					MelonDSPlatform.cpp,
+					MesenBridge.mm,
+					PCSXBridge.mm,
+					N64Bridge.mm,
+					N64VulkanFrontend.mm,
+					BlastEmBridge.mm,
+					PSPBridge.mm,
+					CTRBridge.mm,
+					GameArchiveReader.c,
+					RADiscFileReader.c,
+					"demo-*.jpg",
+				);
 				HEADER_SEARCH_PATHS = (
 					"$(SRCROOT)/Vendor/mgba/include",
 					"$(SRCROOT)/Vendor/mgba/src",
@@ -762,7 +814,7 @@
 					"$(SRCROOT)/Vendor/azahar-ios/lib",
 					"$(SRCROOT)/Vendor/archive-ios/lib",
 				);
-				MARKETING_VERSION = 1.3.5;
+				MARKETING_VERSION = 1.3.6;
 				PRODUCT_BUNDLE_IDENTIFIER = com.retropal;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;

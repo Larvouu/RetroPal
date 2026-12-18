@@ -98,10 +98,9 @@
 "settings.players.header" = "Spieler";
 "settings.players.footer" = "Spieler 1 spielt auf den Konsolen für einen Spieler und steuert die Menüs. Drück eine Taste auf einem Controller, damit seine Zeile aufleuchtet, und ändere die Reihenfolge mit den Pfeilen. Ein Controller, der sich trennt und wiederkommt, reiht sich hinten ein.";
 "settings.controls.controllerActive.footer" = "Ein Controller ist verbunden, daher sind die Touch-Einstellungen oben deaktiviert.";
-"settings.controls.dpad.footer" = "Die Einstellungen für Steuerkreuz/Joystick und Clip-Schaltfläche gelten für das Standard-Layout. Jedes eigene Profil hat seine eigene Steuerkreuz/Joystick-Einstellung; seine Clip-Schaltfläche bleibt immer sichtbar.";
+"settings.controls.dpad.footer" = "Die Wahl Steuerkreuz/Joystick gilt für das Standard-Layout. Jedes eigene Profil hat seine eigene.";
 "settings.dpad" = "Steuerkreuz";
 "settings.joystick" = "Joystick";
-"settings.clipButton" = "Clip-Schaltfläche";
 "details.playAsP2" = "Als Spieler 2 spielen";
 "details.playAsP2.caption" = "Du spielst Spieler 2, mit der Touch-Steuerung oder deinem Controller, und Spieler 1 übernimmt das Spiel: Trainiere von der anderen Seite gegen den Computer. Ein zweiter Controller spielt Spieler 1.";
 "settings.nds.swapScreens" = "Bildschirme tauschen";
@@ -371,6 +370,32 @@
 "remap.action.clip" = "Clip";
 "remap.clear" = "Entfernen";
 "remap.actions.footer" = "Diese Kurzbefehle haben standardmäßig keine Taste. Weise eine zu, um sie zu nutzen. Der Schnellvorlauf gilt, solange die Taste gehalten wird. Wische eine Zeile, um sie zu entfernen.";
+"ff.button.a11y" = "Schnellvorlauf";
+"ff.toast.hint" = "%@ · Halte gedrückt, um deine Tempi zu wählen";
+"ff.picker.title" = "Schnellvorlauf";
+"ff.picker.caption" = "Ein Tippen auf die Taste wechselt zwischen diesen beiden Tempi.";
+"ff.picker.normal" = "Normales Tempo";
+"ff.picker.fast" = "Schnelles Tempo";
+"ff.picker.proLine" = "Mit Retro Pal Pro wählst du zwei beliebige Tempi, von 0,25x bis 4x.";
+"ff.picker.manage" = "Tempi verwalten";
+"overlay.screenControls" = "Bildschirm und Steuerung";
+"layout.retroPal.use" = "Retro Pal Pro-Layout verwenden";
+"layout.retroPal.name" = "Retro Pal Pro";
+"layout.chooser.caption" = "Die Layouts für diese Konsole. Tippe auf eines, um es zu verwenden, das Spiel passt sich sofort an.";
+"layout.chooser.original" = "Original-Layout";
+"layout.chooser.original.caption" = "Die Originaltasten, mit dem Skin deiner Wahl.";
+"layout.chooser.retroPal.caption" = "Fertig von Retro Pal für diese Konsole, auf diesem Gerät.";
+"layout.chooser.mine" = "Deine Layouts";
+"layout.chooser.edit" = "Dieses bearbeiten";
+"layout.chooser.copyEdit" = "Kopie erstellen und bearbeiten";
+"layout.chooser.copyCreated" = "Layout %@ erstellt";
+"layout.chooser.create" = "Eigenes erstellen";
+"prompt.controls.showcase.title" = "Nutze den ganzen Bildschirm deines iPhone";
+"prompt.controls.showcase.title.ipad" = "Nutze den ganzen Bildschirm deines iPad";
+"prompt.controls.showcase.subtitle" = "Platziere den Bildschirm und jede Taste, wo du willst, in der Größe und Deckkraft, die du willst.";
+"prompt.controls.showcase.ready" = "Für %@ ist das Retro Pal Pro-Layout unten fertig: ein Tipp, und es ist erledigt.";
+"prompt.controls.showcase.label" = "Retro Pal Pro-Layout";
+"prompt.controls.showcase.remap" = "Belege auch die Tasten deines Controllers neu.";
 "settings.remapKeyboard" = "Tastaturtasten neu belegen";
 "keyremap.directions.header" = "Richtungen";
 "keyremap.buttons.header" = "Tasten";
@@ -386,6 +411,8 @@
 "layout.default" = "Standard";
 "layout.presets" = "Vorlagen";
 "layout.presets.footer" = "Drehe dein Gerät im Editor, um das Querformat-Layout separat anzupassen.";
+"layout.rename.title" = "Vorlage umbenennen";
+"layout.presets.renameHint" = "Halte eine Vorlage gedrückt, um sie umzubenennen.";
 "layout.newPreset" = "Neue Vorlage";
 "layout.newPreset.title" = "Neue Vorlage";
 "layout.newPreset.namePlaceholder" = "Vorlagenname";
@@ -397,6 +424,7 @@
 "layout.editor.reset.message" = "Alle Steuerelemente und Bildschirme der aktuellen Ausrichtung werden auf ihre Standardposition, -größe und -deckkraft zurückgesetzt.";
 "layout.editor.show" = "Einblenden";
 "layout.editor.hide" = "Ausblenden";
+"layout.editor.rotate" = "Drehen";
 "layout.editor.hint" = "Tippe ein Steuerelement oder einen Bildschirm an, um es zu bearbeiten. Verschieben durch Ziehen, Größe ändern mit zwei Fingern.";
 "layout.editor.cannotHide" = "Die Menü- und die Clip-Schaltfläche bleiben immer sichtbar, damit du jederzeit pausieren und aufnehmen kannst.";
 "layout.editor.size" = "Größe";
@@ -805,28 +833,26 @@
 "externalDisplay.idle.hint.ipad" = "Starte ein Spiel auf deinem iPad";
 
 /* --- What's New, rewritten each release --- */
-"whatsnew.s1.title" = "Der Nintendo 3DS";
-"whatsnew.s1.b1" = "Nintendo-3DS-Spiele laufen jetzt in Retro Pal, kostenlos für alle: beide Bildschirme, der Touchscreen, das Schiebepad und der C-Stick des New 3DS auf dem rechten Stick eines Controllers.";
-"whatsnew.s1.b2" = "Speicherstände, Spielstände, Zurückspulen und offizielle Cover funktionieren vom ersten Tag an. Spiele, die Kamera, Mikrofon oder Bewegungssteuerung nutzen, verwenden die deines iPhones.";
-"whatsnew.s1.b3" = "Cheat-Codes und eigene Skins für den 3DS mit {PRO}, wie auf jeder Konsole.";
-"whatsnew.s1.b4" = "RetroAchievements unterstützt kein einziges 3DS-Spiel, deshalb haben 3DS-Spiele keine Erfolge.";
-"whatsnew.s2.title" = "Retro Story";
-"whatsnew.s2.b1" = "Deine Geschichte als Spieler auf einer Seite: deine Spielzeit, deine meistgespielten Spiele, deine Konsolen im Ring und deine Spieltage. Dein Verlauf wird auf jedem Gerät gespeichert und folgt dir über iCloud.";
-"whatsnew.s2.b2" = "Abzeichen markieren die Etappen deiner Geschichte, vom ersten Spiel bis zu tausend Stunden. Verdienst du eins, erscheint es oben auf dem Bildschirm, mit einem eigenen Sound.";
-"whatsnew.s2.b3" = "Jeden Dezember dein Jahresrückblick: ein paar Seiten zum Durchwischen, jede bereit zum Teilen als Bild.";
-"whatsnew.s3.title" = "Look und Steuerung";
-"whatsnew.s3.b1" = "Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS, Super Nintendo und NES haben jetzt ein echtes, geformtes Steuerkreuz, wie das der Konsole.";
-"whatsnew.s3.b2" = "Klassisch hat jetzt dieselbe Bibliothek wie die anderen Looks, auf schlichtem Schwarz.";
-"whatsnew.s3.b3" = "Die RetroAchievements-Seite ist übersichtlicher: zuerst dein Profil und deine letzten Erfolge, dann deine Spiele, und ein Tippen öffnet die Seite eines Spiels.";
-"whatsnew.s3.b4" = "Auf dem iPad sitzen Steuerkreuz und Tasten jeder Konsole jetzt unten an den Rändern, wo deine Daumen liegen.";
-"whatsnew.s4.title" = "Außerdem";
-"whatsnew.s4.b1" = "Importiere Spiele aus .7z-, .rar-, .tar-, .gz- und .xz-Archiven, nicht mehr nur aus .zip.";
-"whatsnew.s4.b2" = "PlayStation- und PSP-Spiele lassen sich zuverlässiger importieren: Disc-Dateien mit abweichender Groß- und Kleinschreibung, ZIP-Archive über 4 GB und der echte Name eines PSP-Spiels aus seinem EBOOT.";
-"whatsnew.s4.b3" = "Stürzt ein PSP-Spiel im Emulator ab, sagt Retro Pal das jetzt, statt einzufrieren.";
-"whatsnew.s4.b4" = "Der Spielmodus von iOS schaltet sich beim Spielen ein, für weniger Verzögerung bei Bluetooth-Controllern und AirPods.";
-"whatsnew.s4.b5" = "Bevor ein Spiel aus der Bibliothek gelöscht wird, fragt Retro Pal nach.";
-"whatsnew.s4.b6" = "Auf einer Tastatur drücken 1 und 2 das zweite Paar Schultertasten: ZL und ZR auf dem 3DS, L2 und R2 auf der PlayStation, Z auf dem Nintendo 64.";
-"whatsnew.s4.b7" = "Super-Nintendo-, NES-, Master-System- und Game-Gear-Spiele mit Akzenten oder japanischen Zeichen im Namen behalten jetzt ihre spielinternen Spielstände.";
+"whatsnew.s1.title" = "iPhone Duo";
+"whatsnew.s1.b1" = "Retro Pal ist fürs iPhone Duo gemacht: Alle dreizehn Konsolen laufen auf dem Außendisplay und auf dem großen Innendisplay, hochkant oder quer, mit der Steuerung jeweils dort, wo deine Daumen sind.";
+"whatsnew.s1.b2" = "Mit einem Controller füllt das Spiel den ganzen Bildschirm.";
+"whatsnew.s1.b3" = "Dein eigenes Layout für jedes Display des iPhone Duo mit {PRO}, damit ein Layout von einem Display nie aufs andere gestreckt wird.";
+"whatsnew.s2.title" = "Ein neues Logo";
+"whatsnew.s2.b1" = "Retro Pal hat ein neues Logo: einen Controller aus Voxeln vor einem Sternenhimmel. Du findest es auf deinem Home-Bildschirm, auf den Skins der Konsolen und auf den Bildern, die du teilst.";
+"whatsnew.s3.title" = "Schnellvorlauf an der Konsole";
+"whatsnew.s3.b1" = "An der Konsole sitzt jetzt eine Schnellvorlauf-Taste, wo die Clip-Taste war: Ein Tippen wechselt zwischen deinem normalen und deinem schnellen Tempo, und gedrückt halten lässt dich beide wählen. Leuchtet sie, nimmt sie die Farbe des Skins deiner Konsole an.";
+"whatsnew.s3.b2" = "Zwei beliebige Tempi, von 0,25x bis 4x, mit {PRO}.";
+"whatsnew.s3.b3" = "Einen Clip aufnehmen bleibt einen Tipp entfernt, im Pausenmenü.";
+"whatsnew.s4.title" = "Bildschirm und Steuerung";
+"whatsnew.s4.b1" = "Eine neue Taste im Pausenmenü: Bildschirm und Steuerung.";
+"whatsnew.s4.b2" = "Wähle dein Layout direkt im Spiel, wechsle zwischen deinen eigenen oder nimm das fertige Retro Pal Pro-Layout von Retro Pal, für jede Konsole auf dem iPhone, mit {PRO}.";
+"whatsnew.s4.b3" = "Drehe in „Steuerung anpassen“ L, R, ZL, ZR und die anderen Schultertasten um eine Vierteldrehung, ihre Buchstaben bleiben aufrecht, und benenne ein Layout um, indem du es gedrückt hältst, mit {PRO}.";
+"whatsnew.s5.title" = "Außerdem";
+"whatsnew.s5.b1" = "Die dreizehn Konsolen haben überall in der App neue Zeichnungen.";
+"whatsnew.s5.b2" = "Zeigt die Bibliothek nur eine Konsole, zeigt die Sortiertaste diese Konsole.";
+"whatsnew.s5.b3" = "Nintendo 3DS: Spiele, die ein Mii verlangen, finden jetzt eins.";
+"whatsnew.s5.b4" = "Nintendo 3DS: Die Anleitungstaste eines Spiels friert es nicht mehr ein.";
+"whatsnew.s5.b5" = "Nintendo 3DS: Einige Spiele frieren nach der Eingabe deines Namens nicht mehr ein.";
 
 /* RetroAchievements - a set that is attached but contributed no rows */
 "ra.dashboard.set.empty" = "Aus dieser Serie sind keine Erfolge geladen.";
@@ -929,3 +955,13 @@
 "story.year.daysSince" = "%1$@ Spieltage seit dem %2$@";
 
 "story.badge.new" = "Neues Abzeichen";
+
+/* First-session Pro card (1.3.6) */
+"prompt.firstSession.title" = "Retro Pal ist kostenlos und bleibt es auch";
+"prompt.firstSession.subtitle" = "13 Konsolen, jedes Spiel, das du hinzufügst, keine Werbung, kein Zeitlimit.";
+"prompt.firstSession.lead" = "Wenn du mehr willst, bietet Pro zusätzlich:";
+"prompt.firstSession.rewind" = "30 Sekunden zurückspulen (du hast 5)";
+"prompt.firstSession.slots" = "5 Speicherplätze (du hast 2)";
+"prompt.firstSession.speeds" = "Jede Geschwindigkeit, von 0,25× bis 4×";
+"prompt.firstSession.controls" = "Dein eigenes Controller-Layout und eigene Tastenbelegung";
+"prompt.firstSession.footer" = "Pro findest du jederzeit in den Einstellungen.";

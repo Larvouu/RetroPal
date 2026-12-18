@@ -81,7 +81,37 @@ struct ScreenshotCardRenderer {
     /// family. The crown is this with "crown.fill", drawn by the same lines as
     /// before, so its pixels did not change. The canvas is `side` plus a 26 %
     /// margin each way, for the glow; a missing symbol draws an empty canvas.
+    ///
+    /// Drawn once per symbol and size, then served from `badgeCache`: SwiftUI
+    /// views ask for it inside their `body` (the Settings Pro row, the Retro
+    /// story, the share sheets), and every redraw drew it again. Drawing it
+    /// converts images at the bottom of whatever stack the redraw is on, and
+    /// the Settings list, laid out behind a game during a rotation in a Debug
+    /// build, already holds ~320 KB of the main thread's stack: Pro bought in
+    /// game, the first turn of the phone ran out of stack there (his report,
+    /// 2026-12-10). `warmProCrown()` draws the Settings crown at launch, so that
+    /// first redraw finds it ready.
     static func metalBadgeImage(systemName: String, side: CGFloat) -> UIImage {
+        let key = "\(systemName)@\(side)"
+        badgeLock.lock()
+        if let cached = badgeCache[key] { badgeLock.unlock(); return cached }
+        badgeLock.unlock()
+        let image = drawMetalBadge(systemName: systemName, side: side)
+        badgeLock.lock(); badgeCache[key] = image; badgeLock.unlock()
+        return image
+    }
+
+    /// The crown the Settings Pro row shows (side 30), drawn ahead, at launch,
+    /// on a shallow stack (see `metalBadgeImage`).
+    static func warmProCrown() {
+        _ = proCrownBadgeImage(side: 30)
+    }
+
+    private static let badgeLock = NSLock()
+    /// A few dozen small images at most (one per badge symbol and size).
+    private static var badgeCache: [String: UIImage] = [:]
+
+    private static func drawMetalBadge(systemName: String, side: CGFloat) -> UIImage {
         let margin = side * 0.26
         let canvas = CGSize(width: side + margin * 2, height: side + margin * 2)
         let cfg = UIImage.SymbolConfiguration(pointSize: side * 0.74, weight: .bold)

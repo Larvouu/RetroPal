@@ -506,6 +506,13 @@ final class ControllerManager: ObservableObject {
               !hardware.values.contains(where: { $0 === controller }) else { return false }
         let id = UUID()
         hardware[id] = controller
+        #if DEBUG
+        // Every adopted controller, named: the iPhone Duo simulator showed a
+        // controller with none paired to the Mac (review 2026-11-27), and
+        // only its name and category say where it comes from.
+        print("[Controller] adopted: \(controller.vendorName ?? "?") (\(controller.productCategory)) "
+              + "extended \(controller.extendedGamepad != nil) attachedToDevice \(controller.isAttachedToDevice)")
+        #endif
         if let pad = controller.extendedGamepad {
             pad.valueChangedHandler = { [weak self] pad, _ in
                 self?.handleInput(ControllerInputSource(pad), from: id)

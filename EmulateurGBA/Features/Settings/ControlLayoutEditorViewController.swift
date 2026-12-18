@@ -55,6 +55,9 @@ final class ControlLayoutEditorViewController: UIViewController, UIGestureRecogn
     private let panelTitle = UILabel()
     private let hideButton = UIButton(type: .system)
     private let resetComponentButton = UIButton(type: .system)
+    /// Turns the selected bar a quarter (his ask, 2026-12-10): L, R and the
+    /// second shoulders only (`ControlElement.canTurn`), never a screen.
+    private let rotateButton = UIButton(type: .system)
     private let cannotHideLabel = UILabel()
     private let sizeSlider = UISlider()
     private let opacitySlider = UISlider()
@@ -133,11 +136,27 @@ final class ControlLayoutEditorViewController: UIViewController, UIGestureRecogn
 
     private var isLandscape: Bool { view.bounds.width > view.bounds.height }
 
+    /// The iPhone Duo's screen this editor's window is on, nil on every other
+    /// device. On the Duo each screen keeps its own layouts
+    /// (`DuoScreenLayouts`, his decision of 2026-12-05): the editor reads and
+    /// writes that screen's, so an edit on one never moves the other.
+    private var duoScreen: DuoScreen? { DuoWindowReader.screen(for: view) }
+
     private var currentLayout: OrientationLayout {
-        get { isLandscape ? preset.landscape : preset.portrait }
+        get {
+            if let duo = duoScreen, let own = preset.duoLayout(isLandscape: isLandscape, screen: duo) {
+                return own
+            }
+            return isLandscape ? preset.landscape : preset.portrait
+        }
         set {
-            if isLandscape { preset.landscape = newValue }
-            else { preset.portrait = newValue }
+            if let duo = duoScreen {
+                preset.duo.setLayout(newValue, screen: duo, isLandscape: isLandscape)
+            } else if isLandscape {
+                preset.landscape = newValue
+            } else {
+                preset.portrait = newValue
+            }
         }
     }
 
@@ -197,7 +216,7 @@ final class ControlLayoutEditorViewController: UIViewController, UIGestureRecogn
             case .btnMenu:
                 btn = SmallButton(systemImage: "gearshape.fill")
             case .btnClip:
-                btn = SmallButton(systemImage: "film.fill")
+                btn = SmallButton(systemImage: "forward.fill")
             }
             btn.isUserInteractionEnabled = false
             view.addSubview(btn)
@@ -262,9 +281,35 @@ final class ControlLayoutEditorViewController: UIViewController, UIGestureRecogn
 
         // Controller mode has no D-pad to toggle: only the screens and Menu
         // exist there, so the choice would be meaningless.
-        return controllerMode
-            ? UIMenu(children: [done, reset, cancel])
-            : UIMenu(children: [done, dpadToggle, reset, cancel])
+        if controllerMode { return UIMenu(children: [done, reset, cancel]) }
+        // The ready-made layout for this console (1.3.6), when one is bundled
+        // for this device: first, since it is often why the player came here.
+        var children: [UIMenuElement] = [done]
+        if RetroPalLayouts.layout(for: system) != nil {
+            children.append(UIAction(title: NSLocalizedString("layout.retroPal.use", comment: ""),
+                                     image: UIImage(systemName: "sparkles")) { [weak self] _ in
+                self?.useRetroPalLayout()
+            })
+        }
+        children += [dpadToggle, reset, cancel]
+        return UIMenu(children: children)
+    }
+
+    /// Every orientation (and both iPhone Duo screens) and the D-pad choice
+    /// take the ready-made layout's; the preset keeps its name and id. Saved on
+    /// Done like any change, so Cancel still leaves the preset as it was.
+    private func useRetroPalLayout() {
+        guard let layout = RetroPalLayouts.layout(for: system) else { return }
+        preset.portrait = layout.portrait
+        preset.landscape = layout.landscape
+        preset.duo = layout.duo
+        preset.opacity = layout.opacity
+        preset.scale = layout.scale
+        if useJoystick != layout.useJoystick { toggleDPadJoystick() }
+        select(nil)
+        refreshScene()
+        menuButton.menu = buildMenu()
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
     }
 
     private func setupOrientationLabel() {
@@ -320,7 +365,22 @@ final class ControlLayoutEditorViewController: UIViewController, UIGestureRecogn
         resetComponentButton.accessibilityLabel = NSLocalizedString("layout.editor.reset", comment: "")
         resetComponentButton.addAction(UIAction { [weak self] _ in self?.resetSelectedComponent() }, for: .touchUpInside)
 
-        let titleRow = UIStackView(arrangedSubviews: [panelTitle, UIView(), resetComponentButton, hideButton])
+        // Icon and word, like Hide: a turn is not something a player expects
+        // a control to do, so the button says it.
+        var rotateConfig = UIButton.Configuration.plain()
+        rotateConfig.title = NSLocalizedString("layout.editor.rotate", comment: "")
+        rotateConfig.image = UIImage(systemName: "rotate.right")
+        rotateConfig.imagePadding = 5
+        rotateConfig.preferredSymbolConfigurationForImage = UIImage.SymbolConfiguration(pointSize: 13)
+        rotateConfig.contentInsets = .zero
+        rotateConfig.baseForegroundColor = .white
+        rotateConfig.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer {
+            var a = $0; a.font = .systemFont(ofSize: 13, weight: .medium); return a
+        }
+        rotateButton.configuration = rotateConfig
+        rotateButton.addAction(UIAction { [weak self] _ in self?.rotateSelected() }, for: .touchUpInside)
+
+        let titleRow = UIStackView(arrangedSubviews: [panelTitle, UIView(), rotateButton, resetComponentButton, hideButton])
         titleRow.axis = .horizontal
         titleRow.spacing = 14
         titleRow.alignment = .center
@@ -625,6 +685,7 @@ final class ControlLayoutEditorViewController: UIViewController, UIGestureRecogn
             panelTitle.text = element.displayName(for: system)
             let protected = (element == .btnMenu || element == .btnClip)
             hideButton.isHidden = protected
+            rotateButton.isHidden = controllerMode || !element.canTurn(on: system)
             cannotHideLabel.isHidden = !protected
             sizeSlider.minimumValue = Float(PresetLayoutResolver.minControlScale)
             sizeSlider.maximumValue = Float(PresetLayoutResolver.maxControlScale)
@@ -636,6 +697,7 @@ final class ControlLayoutEditorViewController: UIViewController, UIGestureRecogn
             panelTitle.text = screenName(screenComponent)
             // Screens can never be hidden: no Hide control, no caption needed.
             hideButton.isHidden = true
+            rotateButton.isHidden = true
             cannotHideLabel.isHidden = true
             sizeSlider.minimumValue = Float(PresetLayoutResolver.minScreenScale)
             // The slider tops out where the screen would leave the device.
@@ -696,7 +758,7 @@ final class ControlLayoutEditorViewController: UIViewController, UIGestureRecogn
     /// components keep tracking the built-in default.
     private func commit(_ component: Component, center: CGPoint? = nil,
                         scale: CGFloat? = nil, opacity: CGFloat? = nil,
-                        isHidden: Bool? = nil) {
+                        isHidden: Bool? = nil, quarterTurns: Int? = nil) {
         let w = view.bounds.width, h = view.bounds.height
         guard w > 0, h > 0 else { return }
         var layout = currentLayout
@@ -705,18 +767,43 @@ final class ControlLayoutEditorViewController: UIViewController, UIGestureRecogn
         switch component {
         case .button(let element):
             guard let rc = scene?.buttons[element] else { return }
+            // The turn it has, kept by every other edit; a new one swaps the
+            // drawn size when it changes which way the bar stands.
+            let oldTurns = currentLayout.buttons[element.rawValue]?.quarterTurns
+            let turns = quarterTurns ?? oldTurns
+            let flips = (oldTurns ?? 0) % 2 != (turns ?? 0) % 2
+            let drawnBase = flips ? CGSize(width: rc.baseSize.height, height: rc.baseSize.width)
+                                  : rc.baseSize
             // Containment: the scaled frame must stay fully on the device.
             let newScale = scale ?? rc.scale
-            let scaledSize = CGSize(width: rc.baseSize.width * newScale,
-                                    height: rc.baseSize.height * newScale)
+            let scaledSize = CGSize(width: drawnBase.width * newScale,
+                                    height: drawnBase.height * newScale)
             let c = PresetLayoutResolver.clampedCenter(
                 center ?? rc.center, size: scaledSize, viewSize: viewSize)
+            // On a Duo screen, a touch control keeps the size it is drawn at
+            // (the Duo page's, or the one a carried-over layout gave it), so a
+            // move never resizes it (`ButtonLayout.baseWidth`).
+            let k = EmulatorLayoutGeometry.deviceScale(for: viewSize)
+            // Stored lying flat: the resolver applies the turn on reading.
+            let flatBase = PresetLayoutResolver.turned(
+                drawnBase, ButtonLayout(centerX: 0, centerY: 0, quarterTurns: turns),
+                element: element, system: system)
+            let duoBase = (duoScreen != nil && !controllerMode) ? flatBase : nil
+            // MENU with a controller on the Duo: an opacity the player never set
+            // stays unset, so MENU keeps the Duo's rule (0.7 over a picture, 1
+            // elsewhere) wherever it is moved, instead of keeping the 0.7 it was
+            // drawn at before the move.
+            let keptOpacity = (duoScreen != nil && controllerMode)
+                ? currentLayout.buttons[element.rawValue]?.opacity : rc.opacity
             layout.buttons[element.rawValue] = ButtonLayout(
                 centerX: c.x / w,
                 centerY: c.y / h,
                 isHidden: PresetLayoutResolver.hidden(isHidden ?? rc.isHidden, element: element),
                 scale: newScale,
-                opacity: opacity ?? rc.opacity)
+                opacity: opacity ?? keptOpacity,
+                baseWidth: duoBase.map { $0.width / k },
+                baseHeight: duoBase.map { $0.height / k },
+                quarterTurns: turns)
         case .screen(let screenComponent):
             guard let rs = scene?.screens[screenComponent],
                   let defaultRect = defaultGeometry().screens[screenComponent] else { return }
@@ -781,6 +868,18 @@ final class ControlLayoutEditorViewController: UIViewController, UIGestureRecogn
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
 
+    /// A quarter turn clockwise, four of them back to where it started. A bar
+    /// reads the same half way round, so it alternates between lying and
+    /// standing; its label stays upright (`ButtonLayout.quarterTurns`).
+    private func rotateSelected() {
+        guard let component = selected, case .button(let element) = component,
+              element.canTurn(on: system) else { return }
+        let turns = ((currentLayout.buttons[element.rawValue]?.quarterTurns ?? 0) + 1) % 4
+        commit(component, quarterTurns: turns)
+        updateSelectionUI()
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    }
+
     private func resetSelectedComponent() {
         guard let component = selected else { return }
         var layout = currentLayout
@@ -809,7 +908,20 @@ final class ControlLayoutEditorViewController: UIViewController, UIGestureRecogn
     // MARK: - Rendering (resolver-driven, identical to the game)
 
     private func defaultGeometry() -> PresetLayoutResolver.DefaultGeometry {
-        PresetLayoutResolver.defaultGeometry(
+        // The iPhone Duo with a controller: its own controller page, as the game
+        // lays it out there (`DuoAdjust.controllerGeometry`).
+        if controllerMode, let duo = duoScreen {
+            return DuoAdjust.controllerGeometry(system: system, screen: duo, windowSize: view.bounds.size,
+                                                insets: view.safeAreaInsets)
+        }
+        // The iPhone Duo without a controller: its own touch page, the one the
+        // game draws there (`PresetLayoutResolver.duoTouchDefaults`).
+        if let duo = duoScreen {
+            return PresetLayoutResolver.duoTouchDefaults(system: system, screen: duo,
+                                                         viewSize: view.bounds.size,
+                                                         safeInsets: view.safeAreaInsets)
+        }
+        return PresetLayoutResolver.defaultGeometry(
             system: system, isLandscape: isLandscape,
             viewSize: view.bounds.size, safeInsets: view.safeAreaInsets,
             controllerConnected: controllerMode)
@@ -820,11 +932,34 @@ final class ControlLayoutEditorViewController: UIViewController, UIGestureRecogn
     /// preserved exactly. Saved with the preset on Done.
     private func ensureFullViewSpace() {
         guard view.bounds.width > 0, view.bounds.height > 0 else { return }
+        ensureDuoOwnLayout()
         let layout = currentLayout
         guard layout.space == OrientationLayout.legacySpace else { return }
         currentLayout = PresetLayoutResolver.upgradedToFullView(
             layout, preset: preset, system: system, isLandscape: isLandscape,
             viewSize: view.bounds.size, safeInsets: view.safeAreaInsets)
+    }
+
+    /// The iPhone Duo: the first time the editor opens on a screen and in an
+    /// orientation where the player has a shared layout from before 1.3.6 and
+    /// no layout of that screen's own, it gives the screen its own copy, made
+    /// exactly as the game draws the shared one there, so opening the editor
+    /// moves nothing and every edit from here stays on this screen. Saved with
+    /// the rest on Done, dropped on Cancel. Nothing off the Duo.
+    private func ensureDuoOwnLayout() {
+        guard let duo = duoScreen,
+              preset.duo.layout(screen: duo, isLandscape: isLandscape) == nil else { return }
+        let shared = isLandscape ? preset.landscape : preset.portrait
+        guard !shared.isEmpty else { return }
+        let own = controllerMode
+            ? PresetLayoutResolver.duoOwnControllerLayout(
+                convertingSharedOf: ControllerLayout(portrait: preset.portrait, landscape: preset.landscape),
+                system: system, isLandscape: isLandscape, viewSize: view.bounds.size,
+                safeInsets: view.safeAreaInsets, screen: duo)
+            : PresetLayoutResolver.duoOwnLayout(
+                convertingSharedOf: preset, system: system, isLandscape: isLandscape,
+                viewSize: view.bounds.size, safeInsets: view.safeAreaInsets, screen: duo)
+        preset.duo.setLayout(own, screen: duo, isLandscape: isLandscape)
     }
 
     private func refreshScene() {
@@ -833,12 +968,15 @@ final class ControlLayoutEditorViewController: UIViewController, UIGestureRecogn
         // drift from what the player will actually see.
         scene = controllerMode
             ? PresetLayoutResolver.resolveController(
-                layout: ControllerLayout(portrait: preset.portrait, landscape: preset.landscape),
+                layout: ControllerLayout(portrait: preset.portrait, landscape: preset.landscape,
+                                         duo: preset.duo),
                 system: system, isLandscape: isLandscape,
-                viewSize: view.bounds.size, safeInsets: view.safeAreaInsets)
+                viewSize: view.bounds.size, safeInsets: view.safeAreaInsets,
+                duo: duoScreen)
             : PresetLayoutResolver.resolve(
                 preset: preset, system: system, isLandscape: isLandscape,
-                viewSize: view.bounds.size, safeInsets: view.safeAreaInsets)
+                viewSize: view.bounds.size, safeInsets: view.safeAreaInsets,
+                duo: duoScreen)
         positionComponents()
     }
 

@@ -1,0 +1,1787 @@
+[
+  {
+    "family": "iphone",
+    "preset": {
+      "duo": {
+        "inner": {
+          "landscape": {
+            "buttons": {
+              "btnA": {
+                "baseHeight": 70.125,
+                "baseWidth": 70.125,
+                "centerX": 0.9276255257623555,
+                "centerY": 0.7717208520179374,
+                "isHidden": false,
+                "opacity": 0.65,
+                "scale": 1
+              },
+              "btnB": {
+                "baseHeight": 63.1125,
+                "baseWidth": 63.1125,
+                "centerX": 0.8400614484752892,
+                "centerY": 0.8961953475336322,
+                "isHidden": false,
+                "opacity": 0.65,
+                "scale": 1
+              },
+              "btnClip": {
+                "baseHeight": 38,
+                "baseWidth": 44,
+                "centerX": 0.44768664563617244,
+                "centerY": 0.9172894867962134,
+                "isHidden": false,
+                "opacity": 0.65,
+                "scale": 1
+              },
+              "btnL": {
+                "baseHeight": 38,
+                "baseWidth": 110,
+                "centerX": 0.03785488958990536,
+                "centerY": 0.5559292476332834,
+                "isHidden": false,
+                "opacity": 0.65,
+                "quarterTurns": 1,
+                "scale": 1
+              },
+              "btnMenu": {
+                "baseHeight": 38,
+                "baseWidth": 44,
+                "centerX": 0.5329477742726955,
+                "centerY": 0.9170403587443945,
+                "isHidden": false,
+                "opacity": 0.65,
+                "scale": 1
+              },
+              "btnR": {
+                "baseHeight": 38,
+                "baseWidth": 110,
+                "centerX": 0.9572379950928848,
+                "centerY": 0.5529397110114599,
+                "isHidden": false,
+                "opacity": 0.65,
+                "quarterTurns": 1,
+                "scale": 1
+              },
+              "btnSelect": {
+                "baseHeight": 38,
+                "baseWidth": 72.8,
+                "centerX": 0.3366631615842972,
+                "centerY": 0.9170403587443945,
+                "isHidden": false,
+                "opacity": 0.65,
+                "scale": 1
+              },
+              "btnStart": {
+                "baseHeight": 38,
+                "baseWidth": 72.8,
+                "centerX": 0.6486154924640728,
+                "centerY": 0.9160438465371198,
+                "isHidden": false,
+                "opacity": 0.65,
+                "scale": 1
+              },
+              "dpad": {
+                "baseHeight": 128,
+                "baseWidth": 128,
+                "centerX": 0.11041009463722397,
+                "centerY": 0.8355754857997011,
+                "isHidden": false,
+                "opacity": 0.65,
+                "scale": 1
+              }
+            },
+            "screens": {
+              "main": {
+                "centerX": 0.49789695057833866,
+                "centerY": 0.4684853014449425,
+                "opacity": 1.0,
+                "scale": 1.5
+              }
+            },
+            "space": 2
+          }
+        },
+        "outer": {
+          "landscape": {
+            "buttons": {},
+            "screens": {
+              "main": {
+                "centerX": 0.5,
+                "centerY": 0.5309489000979863,
+                "opacity": 1.0,
+                "scale": 1.5
+              }
+            },
+            "space": 2
+          }
+        }
+      },
+      "id": "E6601ADC-4D97-448F-B542-365A8DC37FCA",
+      "landscape": {
+        "buttons": {
+          "btnA": {
+            "centerX": 0.8741979655712051,
+            "centerY": 0.6636980491942325,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "btnB": {
+            "centerX": 0.7974765258215961,
+            "centerY": 0.8164546225614928,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "btnClip": {
+            "centerX": 0.11950312989045377,
+            "centerY": 0.42917726887192525,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "btnL": {
+            "centerX": 0.09389671361502347,
+            "centerY": 0.09923664122137404,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "btnMenu": {
+            "centerX": 0.8865414710485131,
+            "centerY": 0.42727672541073736,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "btnR": {
+            "centerX": 0.9061032863849765,
+            "centerY": 0.09923664122137404,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "btnSelect": {
+            "centerX": 0.10281690140845073,
+            "centerY": 0.27969402820971945,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "btnStart": {
+            "centerX": 0.9010954616588418,
+            "centerY": 0.2813903810511105,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "dpad": {
+            "centerX": 0.16355851156320642,
+            "centerY": 0.7230703986429179,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          }
+        },
+        "screens": {
+          "main": {
+            "centerX": 0.5,
+            "centerY": 0.5,
+            "opacity": 1.0,
+            "scale": 1.5
+          }
+        },
+        "space": 2
+      },
+      "name": "Retro Pal Pro",
+      "opacity": 0.325,
+      "portrait": {
+        "buttons": {},
+        "screens": {},
+        "space": 2
+      },
+      "scale": 1,
+      "systems": {
+        "gba": true,
+        "gbc": false,
+        "gg": false,
+        "md": false,
+        "n3ds": false,
+        "n64": false,
+        "nds": false,
+        "nes": false,
+        "ps1": false,
+        "psp": false,
+        "sms": false,
+        "snes": false
+      },
+      "useJoystick": false
+    }
+  },
+  {
+    "family": "iphone",
+    "preset": {
+      "duo": {
+        "inner": {
+          "landscape": {
+            "buttons": {
+              "btnClip": {
+                "baseHeight": 38,
+                "baseWidth": 44,
+                "centerX": 0.8691728005608133,
+                "centerY": 0.3705779770802193,
+                "isHidden": false,
+                "opacity": 0.65,
+                "scale": 1
+              },
+              "btnMenu": {
+                "baseHeight": 38,
+                "baseWidth": 44,
+                "centerX": 0.9279705573080967,
+                "centerY": 0.5056552067762831,
+                "isHidden": false,
+                "opacity": 0.65,
+                "scale": 1
+              },
+              "btnSelect": {
+                "baseHeight": 38,
+                "baseWidth": 56,
+                "centerX": 0.10357518401682439,
+                "centerY": 0.466791230692576,
+                "isHidden": false,
+                "opacity": 0.65,
+                "scale": 1
+              },
+              "btnStart": {
+                "baseHeight": 38,
+                "baseWidth": 56,
+                "centerX": 0.10357518401682446,
+                "centerY": 0.5589686098654709,
+                "isHidden": false,
+                "opacity": 0.65,
+                "scale": 1
+              }
+            },
+            "screens": {
+              "main": {
+                "centerX": 0.5070101647388713,
+                "centerY": 0.4955156950672647,
+                "opacity": 1.0,
+                "scale": 1.3205890655517578
+              }
+            },
+            "space": 2
+          }
+        },
+        "outer": {
+          "landscape": {
+            "buttons": {},
+            "screens": {
+              "main": {
+                "centerX": 0.49606686332350053,
+                "centerY": 0.48184025468979824,
+                "opacity": 1.0,
+                "scale": 1.5
+              }
+            },
+            "space": 2
+          }
+        }
+      },
+      "id": "BBCA4B11-D7F9-46E5-B2EF-62BC54BD63B2",
+      "landscape": {
+        "buttons": {
+          "btnA": {
+            "centerX": 0.8393779342723005,
+            "centerY": 0.6357082273112807,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1.0823171138763428
+          },
+          "btnB": {
+            "centerX": 0.7669600938967137,
+            "centerY": 0.8223918575063613,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1.0396342277526855
+          },
+          "btnClip": {
+            "centerX": 0.8182490001738828,
+            "centerY": 0.22794741306191688,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "btnMenu": {
+            "centerX": 0.8939749608763693,
+            "centerY": 0.3477523324851569,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "btnSelect": {
+            "centerX": 0.1823161189358372,
+            "centerY": 0.09669211195928754,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "btnStart": {
+            "centerX": 0.18270735524256645,
+            "centerY": 0.2408821034775235,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "dpad": {
+            "centerX": 0.1788167275256477,
+            "centerY": 0.7111959287531806,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          }
+        },
+        "screens": {
+          "main": {
+            "centerX": 0.507433489827856,
+            "centerY": 0.5,
+            "opacity": 1.0,
+            "scale": 1.1513671875
+          }
+        },
+        "space": 2
+      },
+      "name": "Game Boy",
+      "opacity": 0.325,
+      "portrait": {
+        "buttons": {
+          "btnMenu": {
+            "centerX": 0.494910941475827,
+            "centerY": 0.5727699530516432,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          }
+        },
+        "screens": {
+          "main": {
+            "centerX": 0.5,
+            "centerY": 0.32237871674491386,
+            "opacity": 1.0,
+            "scale": 1.3499999999999999
+          }
+        },
+        "space": 2
+      },
+      "scale": 1,
+      "systems": {
+        "gba": false,
+        "gbc": true,
+        "gg": false,
+        "md": false,
+        "n3ds": false,
+        "n64": false,
+        "nds": false,
+        "nes": false,
+        "ps1": false,
+        "psp": false,
+        "sms": false,
+        "snes": false
+      },
+      "useJoystick": false
+    }
+  },
+  {
+    "family": "iphone",
+    "preset": {
+      "duo": {
+        "inner": {
+          "landscape": {
+            "buttons": {
+              "btnL": {
+                "baseHeight": 40,
+                "baseWidth": 112.5,
+                "centerX": 0.021051866963082682,
+                "centerY": 0.7140196811160935,
+                "isHidden": false,
+                "opacity": 0.65,
+                "quarterTurns": 1,
+                "scale": 0.8008130192756653
+              },
+              "btnMenu": {
+                "baseHeight": 36,
+                "baseWidth": 36,
+                "centerX": 0.9493515597616544,
+                "centerY": 0.9183856502242153,
+                "isHidden": false,
+                "opacity": 0.65,
+                "scale": 1
+              },
+              "btnMic": {
+                "baseHeight": 36,
+                "baseWidth": 52,
+                "centerX": 0.7646600070101647,
+                "centerY": 0.947203537618336,
+                "isHidden": false,
+                "opacity": 0.65,
+                "scale": 1
+              },
+              "btnR": {
+                "baseHeight": 40,
+                "baseWidth": 112.5,
+                "centerX": 0.9790549967692603,
+                "centerY": 0.7209952665670156,
+                "isHidden": false,
+                "opacity": 0.65,
+                "quarterTurns": 1,
+                "scale": 0.7967479228973389
+              }
+            },
+            "screens": {
+              "bottom": {
+                "centerX": 0.8907769404056612,
+                "centerY": 0.5037867463876434,
+                "opacity": 1.0,
+                "scale": 0.42317068576812744
+              },
+              "top": {
+                "centerX": 0.42196810375043825,
+                "centerY": 0.4690614100647736,
+                "opacity": 1.0,
+                "scale": 1.423170804977417
+              }
+            },
+            "space": 2
+          }
+        },
+        "outer": {
+          "landscape": {
+            "buttons": {},
+            "screens": {
+              "bottom": {
+                "centerX": 0.8472560942173004,
+                "centerY": 0.26781115879828316,
+                "opacity": 1.0,
+                "scale": 0.6109756231307983
+              },
+              "top": {
+                "centerX": 0.34487420320510864,
+                "centerY": 0.3763273225961325,
+                "opacity": 1.0,
+                "scale": 1.3780488967895508
+              }
+            },
+            "space": 2
+          }
+        }
+      },
+      "id": "584A9E97-E553-4B19-A2BF-414C58AE9287",
+      "landscape": {
+        "buttons": {
+          "btnA": {
+            "centerX": 0.8240610328638498,
+            "centerY": 0.6399491094147584,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "btnB": {
+            "centerX": 0.777112676056338,
+            "centerY": 0.8438507209499577,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "btnClip": {
+            "centerX": 0.17566510172143976,
+            "centerY": 0.1450381679389313,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "btnL": {
+            "centerX": 0.09937402190923318,
+            "centerY": 0.3455470737913486,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "btnMenu": {
+            "centerX": 0.4949139280125196,
+            "centerY": 0.8917726887192534,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "btnR": {
+            "centerX": 0.9104068857589984,
+            "centerY": 0.5558948261238337,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "btnX": {
+            "centerX": 0.7194444444444444,
+            "centerY": 0.6331636980491944,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "btnY": {
+            "centerX": 0.6689749608763695,
+            "centerY": 0.8413061916878709,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "dpad": {
+            "centerX": 0.21351721439749607,
+            "centerY": 0.722815945716709,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          }
+        },
+        "screens": {
+          "bottom": {
+            "centerX": 0.8750166149919348,
+            "centerY": 0.19579571591218048,
+            "opacity": 1.0,
+            "scale": 0.6394030278188835
+          },
+          "top": {
+            "centerX": 0.48685446009389655,
+            "centerY": 0.4440662639772109,
+            "opacity": 1.0,
+            "scale": 1.4734391814056402
+          }
+        },
+        "space": 2
+      },
+      "name": "Big screen",
+      "opacity": 0.325,
+      "portrait": {
+        "buttons": {
+          "btnClip": {
+            "centerX": 0.9156064461407972,
+            "centerY": 0.4604851330203443,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "btnMenu": {
+            "centerX": 0.5059372349448685,
+            "centerY": 0.6651017214397497,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "btnMic": {
+            "centerX": 0.863019508057676,
+            "centerY": 0.9538341158059469,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          }
+        },
+        "screens": {
+          "bottom": {
+            "centerX": 0.5067854113655641,
+            "centerY": 0.529867957746479,
+            "opacity": 1.0,
+            "scale": 0.7052540174071181
+          },
+          "top": {
+            "centerX": 0.5,
+            "centerY": 0.2526046557120501,
+            "opacity": 1.0,
+            "scale": 1.2431201366483204
+          }
+        },
+        "space": 2
+      },
+      "scale": 1,
+      "systems": {
+        "gba": false,
+        "gbc": false,
+        "gg": false,
+        "md": false,
+        "n3ds": false,
+        "n64": false,
+        "nds": true,
+        "nes": false,
+        "ps1": false,
+        "psp": false,
+        "sms": false,
+        "snes": false
+      },
+      "useJoystick": false
+    }
+  },
+  {
+    "family": "iphone",
+    "preset": {
+      "duo": {
+        "inner": {
+          "landscape": {
+            "buttons": {},
+            "screens": {
+              "main": {
+                "centerX": 0.5031545741324921,
+                "centerY": 0.4912805181863477,
+                "opacity": 1.0,
+                "scale": 1.5
+              }
+            },
+            "space": 2
+          }
+        },
+        "outer": {
+          "landscape": {
+            "buttons": {},
+            "screens": {
+              "main": {
+                "centerX": 0.49754178957718775,
+                "centerY": 0.5084678313083076,
+                "opacity": 1.0,
+                "scale": 1.5
+              }
+            },
+            "space": 2
+          }
+        }
+      },
+      "id": "29291723-CA74-4A55-9FF9-7EF1D5175396",
+      "landscape": {
+        "buttons": {
+          "btnMenu": {
+            "centerX": 0.8129890453834115,
+            "centerY": 0.912637828668363,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "btnSelect": {
+            "centerX": 0.14045383411580595,
+            "centerY": 0.275657336726039,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "btnStart": {
+            "centerX": 0.8137715179968702,
+            "centerY": 0.27396098388464807,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          }
+        },
+        "screens": {
+          "main": {
+            "centerX": 0.5,
+            "centerY": 0.5,
+            "opacity": 1.0,
+            "scale": 1.292763157894737
+          }
+        },
+        "space": 2
+      },
+      "name": "SNES",
+      "opacity": 0.325,
+      "portrait": {
+        "buttons": {},
+        "screens": {},
+        "space": 2
+      },
+      "scale": 1,
+      "systems": {
+        "gba": false,
+        "gbc": false,
+        "gg": false,
+        "md": false,
+        "n3ds": false,
+        "n64": false,
+        "nds": false,
+        "nes": false,
+        "ps1": false,
+        "psp": false,
+        "sms": false,
+        "snes": true
+      },
+      "useJoystick": false
+    }
+  },
+  {
+    "family": "iphone",
+    "preset": {
+      "duo": {
+        "inner": {
+          "landscape": {
+            "buttons": {},
+            "screens": {
+              "main": {
+                "centerX": 0.5,
+                "centerY": 0.5,
+                "opacity": 1.0,
+                "scale": 1.3249704837799072
+              }
+            },
+            "space": 2
+          }
+        },
+        "outer": {
+          "landscape": {
+            "buttons": {
+              "btnClip": {
+                "baseHeight": 47.75221238938053,
+                "baseWidth": 55.292035398230084,
+                "centerX": 0.8999827655982878,
+                "centerY": 0.30032339962521915,
+                "isHidden": false,
+                "opacity": 0.65,
+                "scale": 1
+              }
+            },
+            "screens": {
+              "main": {
+                "centerX": 0.5009832841691249,
+                "centerY": 0.5108410860195555,
+                "opacity": 1.0,
+                "scale": 1.5
+              }
+            },
+            "space": 2
+          }
+        }
+      },
+      "id": "AD305FD3-5B4F-4814-995A-4456A928825F",
+      "landscape": {
+        "buttons": {
+          "btnClip": {
+            "centerX": 0.7998608937576074,
+            "centerY": 0.21437659033078885,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "btnMenu": {
+            "centerX": 0.8838028169014085,
+            "centerY": 0.29177268871925366,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "btnSelect": {
+            "centerX": 0.2030516431924883,
+            "centerY": 0.12128922815945725,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "btnStart": {
+            "centerX": 0.20285602503912367,
+            "centerY": 0.2523324851569127,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          }
+        },
+        "screens": {
+          "main": {
+            "centerX": 0.5,
+            "centerY": 0.5,
+            "opacity": 1.0,
+            "scale": 1.2436708860759493
+          }
+        },
+        "space": 2
+      },
+      "name": "NES",
+      "opacity": 0.325,
+      "portrait": {
+        "buttons": {},
+        "screens": {},
+        "space": 2
+      },
+      "scale": 1,
+      "systems": {
+        "gba": false,
+        "gbc": false,
+        "gg": false,
+        "md": false,
+        "n3ds": false,
+        "n64": false,
+        "nds": false,
+        "nes": true,
+        "ps1": false,
+        "psp": false,
+        "sms": false,
+        "snes": false
+      },
+      "useJoystick": false
+    }
+  },
+  {
+    "family": "iphone",
+    "preset": {
+      "duo": {
+        "inner": {
+          "landscape": {
+            "buttons": {
+              "btnMenu": {
+                "baseHeight": 38,
+                "baseWidth": 44,
+                "centerX": 0.5010515247108307,
+                "centerY": 0.869365470852018,
+                "isHidden": false,
+                "opacity": 0.65,
+                "scale": 1
+              }
+            },
+            "screens": {
+              "main": {
+                "centerX": 0.5,
+                "centerY": 0.5008719481813652,
+                "opacity": 1.0,
+                "scale": 1.5
+              }
+            },
+            "space": 2
+          }
+        },
+        "outer": {
+          "landscape": {
+            "buttons": {
+              "btnClip": {
+                "baseHeight": 47.75221238938053,
+                "baseWidth": 55.292035398230084,
+                "centerX": 0.8907835189878482,
+                "centerY": 0.2201197888331419,
+                "isHidden": false,
+                "opacity": 0.65,
+                "scale": 1
+              },
+              "btnMenu": {
+                "baseHeight": 47.75221238938053,
+                "baseWidth": 55.292035398230084,
+                "centerX": 0.5024582104228122,
+                "centerY": 0.9161831845627891,
+                "isHidden": false,
+                "opacity": 0.65,
+                "scale": 1
+              },
+              "btnMode": {
+                "baseHeight": 47.75221238938053,
+                "baseWidth": 55.292035398230084,
+                "centerX": 0.11019976518127654,
+                "centerY": 0.21654325092184004,
+                "isHidden": false,
+                "opacity": 0.65,
+                "scale": 1
+              },
+              "btnSelect": {
+                "baseHeight": 47.75221238938053,
+                "baseWidth": 56,
+                "centerX": 0.3459013669034857,
+                "centerY": 0.9217602947201569,
+                "isHidden": false,
+                "opacity": 0.65,
+                "scale": 1
+              },
+              "btnStart": {
+                "baseHeight": 47.75221238938053,
+                "baseWidth": 56,
+                "centerX": 0.6526237068428268,
+                "centerY": 0.9153225264798135,
+                "isHidden": false,
+                "opacity": 0.65,
+                "scale": 1
+              }
+            },
+            "screens": {
+              "main": {
+                "centerX": 0.5,
+                "centerY": 0.5,
+                "opacity": 1.0,
+                "scale": 1.5
+              }
+            },
+            "space": 2
+          }
+        }
+      },
+      "id": "0561D97E-DDEC-4617-B254-A8CC5D3016F5",
+      "landscape": {
+        "buttons": {},
+        "screens": {
+          "main": {
+            "centerX": 0.5,
+            "centerY": 0.5,
+            "opacity": 1.0,
+            "scale": 1.381640625
+          }
+        },
+        "space": 2
+      },
+      "name": "PS1",
+      "opacity": 0.325,
+      "portrait": {
+        "buttons": {},
+        "screens": {},
+        "space": 2
+      },
+      "scale": 1,
+      "systems": {
+        "gba": false,
+        "gbc": false,
+        "gg": false,
+        "md": false,
+        "n3ds": false,
+        "n64": false,
+        "nds": false,
+        "nes": false,
+        "ps1": true,
+        "psp": false,
+        "sms": false,
+        "snes": false
+      },
+      "useJoystick": false
+    }
+  },
+  {
+    "family": "iphone",
+    "preset": {
+      "duo": {
+        "inner": {
+          "landscape": {
+            "buttons": {},
+            "screens": {
+              "main": {
+                "centerX": 0.507294952681388,
+                "centerY": 0.5037291355256602,
+                "opacity": 1.0,
+                "scale": 1.5
+              }
+            },
+            "space": 2
+          }
+        },
+        "outer": {
+          "landscape": {
+            "buttons": {},
+            "screens": {
+              "main": {
+                "centerX": 0.5,
+                "centerY": 0.49085504798366103,
+                "opacity": 1.0,
+                "scale": 1.5
+              }
+            },
+            "space": 2
+          }
+        }
+      },
+      "id": "95537748-9895-4D3E-BB24-6F4D6B91A17E",
+      "landscape": {
+        "buttons": {
+          "btnClip": {
+            "centerX": 0.46909233176838805,
+            "centerY": 0.9033785694091035,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "btnMenu": {
+            "centerX": 0.5422535211267604,
+            "centerY": 0.9016822165677124,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "btnStart": {
+            "centerX": 0.11737089201877934,
+            "centerY": 0.28505795872208084,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          }
+        },
+        "screens": {
+          "main": {
+            "centerX": 0.5,
+            "centerY": 0.5,
+            "opacity": 1.0,
+            "scale": 1.381640625
+          }
+        },
+        "space": 2
+      },
+      "name": "N64",
+      "opacity": 0.325,
+      "portrait": {
+        "buttons": {},
+        "screens": {},
+        "space": 2
+      },
+      "scale": 1,
+      "systems": {
+        "gba": false,
+        "gbc": false,
+        "gg": false,
+        "md": false,
+        "n3ds": false,
+        "n64": true,
+        "nds": false,
+        "nes": false,
+        "ps1": false,
+        "psp": false,
+        "sms": false,
+        "snes": false
+      },
+      "useJoystick": false
+    }
+  },
+  {
+    "family": "iphone",
+    "preset": {
+      "duo": {
+        "inner": {
+          "landscape": {
+            "buttons": {
+              "btnClip": {
+                "baseHeight": 38,
+                "baseWidth": 44,
+                "centerX": 0.9206098843322819,
+                "centerY": 0.39577105132037865,
+                "isHidden": false,
+                "opacity": 0.65,
+                "scale": 1
+              }
+            },
+            "screens": {
+              "main": {
+                "centerX": 0.5,
+                "centerY": 0.5151968111609367,
+                "opacity": 1.0,
+                "scale": 1.5
+              }
+            },
+            "space": 2
+          }
+        },
+        "outer": {
+          "landscape": {
+            "buttons": {},
+            "screens": {
+              "main": {
+                "centerX": 0.5,
+                "centerY": 0.5191974450422133,
+                "opacity": 1.0,
+                "scale": 1.5
+              }
+            },
+            "space": 2
+          }
+        }
+      },
+      "id": "1523CB21-001D-4CE7-B275-5853C9306DAE",
+      "landscape": {
+        "buttons": {
+          "btnClip": {
+            "centerX": 0.8548295948530689,
+            "centerY": 0.21564885496183214,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "btnMenu": {
+            "centerX": 0.9389671361502347,
+            "centerY": 0.285835453774385,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "btnSelect": {
+            "centerX": 0.08372456964006264,
+            "centerY": 0.9185750636132317,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "btnStart": {
+            "centerX": 0.1435837245696401,
+            "centerY": 0.22307039864291778,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          }
+        },
+        "screens": {
+          "main": {
+            "centerX": 0.5,
+            "centerY": 0.5,
+            "opacity": 1.0,
+            "scale": 1.381640625
+          }
+        },
+        "space": 2
+      },
+      "name": "Mega drive",
+      "opacity": 0.325,
+      "portrait": {
+        "buttons": {},
+        "screens": {},
+        "space": 2
+      },
+      "scale": 1,
+      "systems": {
+        "gba": false,
+        "gbc": false,
+        "gg": false,
+        "md": true,
+        "n3ds": false,
+        "n64": false,
+        "nds": false,
+        "nes": false,
+        "ps1": false,
+        "psp": false,
+        "sms": false,
+        "snes": false
+      },
+      "useJoystick": false
+    }
+  },
+  {
+    "family": "iphone",
+    "preset": {
+      "duo": {
+        "inner": {
+          "landscape": {
+            "buttons": {
+              "btnClip": {
+                "baseHeight": 38,
+                "baseWidth": 44,
+                "centerX": 0.9353702243252717,
+                "centerY": 0.4945040794718484,
+                "isHidden": false,
+                "opacity": 0.65,
+                "scale": 1
+              },
+              "btnMenu": {
+                "baseHeight": 38,
+                "baseWidth": 44,
+                "centerX": 0.9376485278654048,
+                "centerY": 0.5904957648231192,
+                "isHidden": false,
+                "opacity": 0.65,
+                "scale": 1
+              },
+              "btnStart": {
+                "baseHeight": 38,
+                "baseWidth": 56,
+                "centerX": 0.05419251664914125,
+                "centerY": 0.5680742401594421,
+                "isHidden": false,
+                "opacity": 0.65,
+                "scale": 1
+              }
+            },
+            "screens": {
+              "main": {
+                "centerX": 0.5098532246757799,
+                "centerY": 0.5143248629795715,
+                "opacity": 1.0,
+                "scale": 1.5
+              }
+            },
+            "space": 2
+          }
+        },
+        "outer": {
+          "landscape": {
+            "buttons": {
+              "btnClip": {
+                "baseHeight": 47.75221238938053,
+                "baseWidth": 55.292035398230084,
+                "centerX": 0.9011799410029497,
+                "centerY": 0.3572726295781365,
+                "isHidden": false,
+                "opacity": 0.65,
+                "scale": 1
+              },
+              "btnMenu": {
+                "baseHeight": 47.75221238938053,
+                "baseWidth": 55.292035398230084,
+                "centerX": 0.9031465093411994,
+                "centerY": 0.5146402976754183,
+                "isHidden": false,
+                "opacity": 0.65,
+                "scale": 1
+              },
+              "btnStart": {
+                "baseHeight": 47.75221238938053,
+                "baseWidth": 56,
+                "centerX": 0.11750245821042292,
+                "centerY": 0.4345258484622567,
+                "isHidden": false,
+                "opacity": 0.65,
+                "scale": 1
+              }
+            },
+            "screens": {
+              "main": {
+                "centerX": 0.502458210422812,
+                "centerY": 0.5435179028390659,
+                "opacity": 1.0,
+                "scale": 1.5
+              }
+            },
+            "space": 2
+          }
+        }
+      },
+      "id": "84B055C2-F8AB-4C8E-A448-9E9E15ADE0CE",
+      "landscape": {
+        "buttons": {
+          "btnClip": {
+            "centerX": 0.8564162754303599,
+            "centerY": 0.2196776929601358,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "btnMenu": {
+            "centerX": 0.9295774647887324,
+            "centerY": 0.36895674300254455,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "btnStart": {
+            "centerX": 0.12676056338028174,
+            "centerY": 0.19508057675996604,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          }
+        },
+        "screens": {
+          "main": {
+            "centerX": 0.5,
+            "centerY": 0.5,
+            "opacity": 1.0,
+            "scale": 1.381640625
+          }
+        },
+        "space": 2
+      },
+      "name": "Master system",
+      "opacity": 0.325,
+      "portrait": {
+        "buttons": {},
+        "screens": {},
+        "space": 2
+      },
+      "scale": 1,
+      "systems": {
+        "gba": false,
+        "gbc": false,
+        "gg": false,
+        "md": false,
+        "n3ds": false,
+        "n64": false,
+        "nds": false,
+        "nes": false,
+        "ps1": false,
+        "psp": false,
+        "sms": true,
+        "snes": false
+      },
+      "useJoystick": false
+    }
+  },
+  {
+    "family": "iphone",
+    "preset": {
+      "duo": {
+        "inner": {
+          "landscape": {
+            "buttons": {
+              "btnClip": {
+                "baseHeight": 38,
+                "baseWidth": 44,
+                "centerX": 0.9381922537679636,
+                "centerY": 0.43500560538116584,
+                "isHidden": false,
+                "opacity": 0.65,
+                "scale": 1
+              },
+              "btnMenu": {
+                "baseHeight": 38,
+                "baseWidth": 44,
+                "centerX": 0.9384858044164038,
+                "centerY": 0.5455156950672647,
+                "isHidden": false,
+                "opacity": 0.65,
+                "scale": 1
+              },
+              "btnStart": {
+                "baseHeight": 38,
+                "baseWidth": 56,
+                "centerX": 0.08307045215562565,
+                "centerY": 0.5619581464872946,
+                "isHidden": false,
+                "opacity": 0.65,
+                "scale": 1
+              }
+            },
+            "screens": {
+              "main": {
+                "centerX": 0.4975464423413951,
+                "centerY": 0.5049869980809698,
+                "opacity": 1.0,
+                "scale": 1.3873486518859863
+              }
+            },
+            "space": 2
+          }
+        },
+        "outer": {
+          "landscape": {
+            "buttons": {
+              "btnMenu": {
+                "baseHeight": 47.75221238938053,
+                "baseWidth": 55.292035398230084,
+                "centerX": 0.9508357915437561,
+                "centerY": 0.32986258034616855,
+                "isHidden": false,
+                "opacity": 0.65,
+                "scale": 1
+              },
+              "btnStart": {
+                "baseHeight": 47.75221238938053,
+                "baseWidth": 56,
+                "centerX": 0.9498525073746312,
+                "centerY": 0.7526093614620484,
+                "isHidden": false,
+                "opacity": 0.65,
+                "scale": 1
+              }
+            },
+            "screens": {
+              "main": {
+                "centerX": 0.49655850540806296,
+                "centerY": 0.4997229442463076,
+                "opacity": 1.0,
+                "scale": 1.5
+              }
+            },
+            "space": 2
+          }
+        }
+      },
+      "id": "2C793C77-9432-494C-AF39-6069FEAF817F",
+      "landscape": {
+        "buttons": {
+          "btnMenu": {
+            "centerX": 0.9385758998435054,
+            "centerY": 0.35199321458863436,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "btnStart": {
+            "centerX": 0.176056338028169,
+            "centerY": 0.193384223918575,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          }
+        },
+        "screens": {
+          "main": {
+            "centerX": 0.49999999999999994,
+            "centerY": 0.5,
+            "opacity": 1.0,
+            "scale": 1.1513671875
+          }
+        },
+        "space": 2
+      },
+      "name": "Game Gear",
+      "opacity": 0.325,
+      "portrait": {
+        "buttons": {
+          "btnClip": {
+            "centerX": 0.8804071246819338,
+            "centerY": 0.5845070422535211,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "btnMenu": {
+            "centerX": 0.501696352841391,
+            "centerY": 0.582942097026604,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          }
+        },
+        "screens": {
+          "main": {
+            "centerX": 0.5,
+            "centerY": 0.3286384976525822,
+            "opacity": 1.0,
+            "scale": 1.3499999999999999
+          }
+        },
+        "space": 2
+      },
+      "scale": 1,
+      "systems": {
+        "gba": false,
+        "gbc": false,
+        "gg": true,
+        "md": false,
+        "n3ds": false,
+        "n64": false,
+        "nds": false,
+        "nes": false,
+        "ps1": false,
+        "psp": false,
+        "sms": false,
+        "snes": false
+      },
+      "useJoystick": false
+    }
+  },
+  {
+    "family": "iphone",
+    "preset": {
+      "duo": {
+        "inner": {
+          "landscape": {
+            "buttons": {},
+            "screens": {
+              "main": {
+                "centerX": 0.4996494917630564,
+                "centerY": 0.550199302441455,
+                "opacity": 1.0,
+                "scale": 1.5
+              }
+            },
+            "space": 2
+          }
+        },
+        "outer": {
+          "landscape": {
+            "buttons": {},
+            "screens": {
+              "main": {
+                "centerX": 0.4927084631683909,
+                "centerY": 0.4891290270357779,
+                "opacity": 1.0,
+                "scale": 1.5
+              }
+            },
+            "space": 2
+          }
+        }
+      },
+      "id": "6549A7A0-97F8-42AB-92FB-EA1B96C83A5C",
+      "landscape": {
+        "buttons": {},
+        "screens": {
+          "main": {
+            "centerX": 0.5,
+            "centerY": 0.4936310432569974,
+            "opacity": 1.0,
+            "scale": 1.5
+          }
+        },
+        "space": 2
+      },
+      "name": "PSP",
+      "opacity": 0.325,
+      "portrait": {
+        "buttons": {},
+        "screens": {
+          "main": {
+            "centerX": 0.5,
+            "centerY": 0.33823082942097027,
+            "opacity": 1.0,
+            "scale": 1
+          }
+        },
+        "space": 2
+      },
+      "scale": 1,
+      "systems": {
+        "gba": false,
+        "gbc": false,
+        "gg": false,
+        "md": false,
+        "n3ds": false,
+        "n64": false,
+        "nds": false,
+        "nes": false,
+        "ps1": false,
+        "psp": true,
+        "sms": false,
+        "snes": false
+      },
+      "useJoystick": false
+    }
+  },
+  {
+    "family": "iphone",
+    "preset": {
+      "duo": {
+        "inner": {
+          "landscape": {
+            "buttons": {
+              "btnClip": {
+                "baseHeight": 34,
+                "baseWidth": 34,
+                "centerX": 0.04640791034735474,
+                "centerY": 0.6431240657698056,
+                "isHidden": false,
+                "opacity": 0.65,
+                "scale": 1
+              },
+              "btnL": {
+                "baseHeight": 40,
+                "baseWidth": 75,
+                "centerX": 0.045084121976866454,
+                "centerY": 0.49925261584454417,
+                "isHidden": false,
+                "opacity": 0.65,
+                "quarterTurns": 1,
+                "scale": 1
+              },
+              "btnL2": {
+                "baseHeight": 40,
+                "baseWidth": 75,
+                "centerX": 0.12210830704521557,
+                "centerY": 0.49875435974090676,
+                "isHidden": false,
+                "opacity": 0.65,
+                "quarterTurns": 1,
+                "scale": 1
+              },
+              "btnMenu": {
+                "baseHeight": 34,
+                "baseWidth": 34,
+                "centerX": 0.9508944157802323,
+                "centerY": 0.6351519681116093,
+                "isHidden": false,
+                "opacity": 0.65,
+                "scale": 1
+              },
+              "btnMic": {
+                "baseHeight": 38,
+                "baseWidth": 44,
+                "centerX": 0.08715449289204448,
+                "centerY": 0.9276283009466867,
+                "isHidden": false,
+                "opacity": 0.65,
+                "scale": 1
+              },
+              "btnR": {
+                "baseHeight": 40,
+                "baseWidth": 75,
+                "centerX": 0.9538643533123028,
+                "centerY": 0.4848031888390633,
+                "isHidden": false,
+                "opacity": 0.65,
+                "quarterTurns": 1,
+                "scale": 1
+              },
+              "btnR2": {
+                "baseHeight": 40,
+                "baseWidth": 75,
+                "centerX": 0.8834998247458816,
+                "centerY": 0.487792725460887,
+                "isHidden": false,
+                "opacity": 0.65,
+                "quarterTurns": 1,
+                "scale": 1
+              },
+              "btnSelect": {
+                "baseHeight": 38,
+                "baseWidth": 56,
+                "centerX": 0.24943980659691659,
+                "centerY": 0.9241405082212257,
+                "isHidden": false,
+                "opacity": 0.65,
+                "scale": 1
+              },
+              "btnStart": {
+                "baseHeight": 38,
+                "baseWidth": 56,
+                "centerX": 0.826902126961445,
+                "centerY": 0.9341056302939711,
+                "isHidden": false,
+                "opacity": 0.65,
+                "scale": 1
+              }
+            },
+            "screens": {
+              "bottom": {
+                "centerX": 0.5158942630321904,
+                "centerY": 0.8044344793223718,
+                "opacity": 1.0,
+                "scale": 0.7648829221725464
+              },
+              "top": {
+                "centerX": 0.5084130125132686,
+                "centerY": 0.3245148952766384,
+                "opacity": 1.0,
+                "scale": 1.2253934144973755
+              }
+            },
+            "space": 2
+          },
+          "portrait": {
+            "buttons": {},
+            "screens": {
+              "top": {
+                "centerX": 0.4975087194818137,
+                "centerY": 0.2769891342446548,
+                "opacity": 1.0,
+                "scale": 1
+              }
+            },
+            "space": 2
+          }
+        },
+        "outer": {
+          "landscape": {
+            "buttons": {},
+            "screens": {
+              "bottom": {
+                "centerX": 0.869105683432685,
+                "centerY": 0.2861937071291333,
+                "opacity": 1.0,
+                "scale": 0.5890244245529175
+              },
+              "top": {
+                "centerX": 0.36421570512983537,
+                "centerY": 0.31794624216055156,
+                "opacity": 1.0,
+                "scale": 1.3085365295410156
+              }
+            },
+            "space": 2
+          }
+        }
+      },
+      "id": "FF2AEFAA-5E53-42E7-BFDA-4D83F684CC38",
+      "landscape": {
+        "buttons": {
+          "btnClip": {
+            "centerX": 0.7597809076682315,
+            "centerY": 0.08770144189991497,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "btnMenu": {
+            "centerX": 0.8407668231611892,
+            "centerY": 0.08854961832061042,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "btnR": {
+            "centerX": 0.9507042253521126,
+            "centerY": 0.45691263782866826,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "btnR2": {
+            "centerX": 0.9475743348982785,
+            "centerY": 0.14902459711620022,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "dpad": {
+            "centerX": 0.30985915492957744,
+            "centerY": 0.8199321458863442,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          },
+          "stickLeft": {
+            "centerX": 0.16549295774647887,
+            "centerY": 0.7826123833757421,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          }
+        },
+        "screens": {
+          "bottom": {
+            "centerX": 0.8049034950443403,
+            "centerY": 0.3426169793807765,
+            "opacity": 1.0,
+            "scale": 0.6685271084800471
+          },
+          "top": {
+            "centerX": 0.3815858111632758,
+            "centerY": 0.4083969465648855,
+            "opacity": 1.0,
+            "scale": 1.410975694656372
+          }
+        },
+        "space": 2
+      },
+      "name": "3DS",
+      "opacity": 0.325,
+      "portrait": {
+        "buttons": {
+          "stickRight": {
+            "centerX": 0.652836641221374,
+            "centerY": 0.8655374021909231,
+            "isHidden": false,
+            "opacity": 0.65,
+            "scale": 1
+          }
+        },
+        "screens": {
+          "bottom": {
+            "centerX": 0.5059372349448685,
+            "centerY": 0.4949530516431925,
+            "opacity": 1.0,
+            "scale": 0.9417560843764969
+          },
+          "top": {
+            "centerX": 0.5,
+            "centerY": 0.2123239436619718,
+            "opacity": 1.0,
+            "scale": 1
+          }
+        },
+        "space": 2
+      },
+      "scale": 1,
+      "systems": {
+        "gba": false,
+        "gbc": false,
+        "gg": false,
+        "md": false,
+        "n3ds": true,
+        "n64": false,
+        "nds": false,
+        "nes": false,
+        "ps1": false,
+        "psp": false,
+        "sms": false,
+        "snes": false
+      },
+      "useJoystick": false
+    }
+  }
+]

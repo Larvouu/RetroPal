@@ -24,6 +24,11 @@ enum ProPromptContext: Equatable {
     case customSkins                       // user tapped Create skin / Edit, or imported one (creation is Pro)
     case videoFilters                      // user tapped a display filter in the Appearance sheet (Pro)
     case externalDisplay                   // user tapped the external-display row in Settings (Pro)
+    /// The first-session card (1.3.6, his decision of 2026-12-05): shown ONCE,
+    /// back in the library after a player's first 10 minutes of play. Its
+    /// first line says the app is free; its lines name what Pro adds to what
+    /// THIS player did (`FirstSessionProCard.benefits`).
+    case firstSessionCard(FirstSessionProCard.Usage)
 
     /// Stable, anonymous identifier for analytics (drops associated values, esp. gameName).
     var analyticsID: String {
@@ -41,6 +46,7 @@ enum ProPromptContext: Equatable {
         case .customSkins: return "customSkins"
         case .videoFilters: return "videoFilters"
         case .externalDisplay: return "externalDisplay"
+        case .firstSessionCard: return "firstSessionCard"
         }
     }
 }
@@ -212,6 +218,74 @@ final class PromptTracker {
         guard canShowActivePrompt else { return false }
         return maxRewindCount >= maxRewindThreshold
     }
+
+    // MARK: - First-session card (1.3.6, his decision of 2026-12-05)
+
+    /// What the player did, kept so the first-session card can name what Pro
+    /// adds to it. Local flags only, never sent anywhere (the analytics signal
+    /// set is frozen; the card's own `pro_sheet_shown` carries no usage).
+    private let kUsedRewind = "pt_usedRewind"
+    private let kUsedSaveState = "pt_usedSaveState"
+    private let kUsedSpeed = "pt_usedSpeed"
+    private let kUsedController = "pt_usedController"
+    private let kFirstSessionCardShown = "pt_firstSessionCardShown"
+
+    /// Total play the card waits for: a player who has played ten minutes
+    /// knows what the app is, and one who never gets there is not a buyer.
+    static let firstSessionCardPlaySeconds: TimeInterval = 10 * 60
+
+    // Each writes once: a flag already set is not written again (the
+    // controller one is called from the game's layout pass).
+    func recordUsedRewind() { setOnce(kUsedRewind) }
+    func recordUsedSaveState() { setOnce(kUsedSaveState) }
+    func recordUsedSpeed() { setOnce(kUsedSpeed) }
+    func recordUsedController() { setOnce(kUsedController) }
+
+    private func setOnce(_ key: String) {
+        guard !defaults.bool(forKey: key) else { return }
+        defaults.set(true, forKey: key)
+    }
+
+    var firstSessionUsage: FirstSessionProCard.Usage {
+        FirstSessionProCard.Usage(rewound: defaults.bool(forKey: kUsedRewind),
+                                  savedState: defaults.bool(forKey: kUsedSaveState),
+                                  changedSpeed: defaults.bool(forKey: kUsedSpeed),
+                                  usedController: defaults.bool(forKey: kUsedController))
+    }
+
+    /// Whether the card is due on this exit to the library. Once in a lifetime,
+    /// after `firstSessionCardPlaySeconds` of play in total (this sitting
+    /// included), never on an exit that asks for a rating (the caller passes
+    /// that), and inside the Pro sheets' common rules: the 7-day gap and the
+    /// lifetime cap of three (`canShowActivePrompt`).
+    func shouldShowFirstSessionCard(currentSessionSeconds: TimeInterval,
+                                    askingForRating: Bool) -> Bool {
+        guard !defaults.bool(forKey: kFirstSessionCardShown), !askingForRating,
+              canShowActivePrompt else { return false }
+        return totalPlaySeconds + currentSessionSeconds >= Self.firstSessionCardPlaySeconds
+    }
+
+    /// Called when the card is decided: it never comes back, shown or not.
+    func markFirstSessionCardShown() {
+        defaults.set(true, forKey: kFirstSessionCardShown)
+    }
+
+    /// The card decided on the game's Quit, waiting for the library to be back
+    /// on screen (`LibraryView.coverDidDismiss` takes it). In memory only: a
+    /// card decided as the app is killed is simply not shown, never later.
+    var pendingFirstSessionCard: FirstSessionProCard.Usage?
+
+    #if DEBUG
+    /// Debug ▸ Pro sheets: forget the card, the usage flags and the Pro sheets'
+    /// 7-day gap and lifetime count, so the next Quit after ten minutes of play
+    /// in total (this device has them already) shows it for real.
+    func resetFirstSessionCardForDebug() {
+        for key in [kFirstSessionCardShown, kUsedRewind, kUsedSaveState, kUsedSpeed, kUsedController,
+                    kLastPromptDate, kLifetimePromptsShown] {
+            defaults.removeObject(forKey: key)
+        }
+    }
+    #endif
 
     // MARK: - App Store Review Prompt
 

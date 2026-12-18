@@ -78,6 +78,8 @@ struct GameDetailsLandscapeView: View {
     /// An iPad window: a larger square, a capped column of cards.
     @TabletSurface private var isTablet
     @Environment(\.surfaceSafeAreaInsets) private var surfaceInsets
+    /// The iPhone Duo window, nil on every other device (review 2026-11-27).
+    @Environment(\.duoWindow) private var duoWindow
     /// Observed so a theme change repaints this surface.
     @ObservedObject private var themeStore = LandscapeThemeStore.shared
 
@@ -124,6 +126,7 @@ struct GameDetailsLandscapeView: View {
                     // area, so nothing sits behind it.
                     topBar
                         .padding(.horizontal, 24)
+                        .duoBarClearsStatusColumn(duoWindow, insets: insets)
                         .padding(.top, LandscapeChrome.barTopPadding(tablet: isTablet, insets: insets))
                     // On an iPad the cards are capped to a readable width, so the
                     // square and the column sit together in the middle of the

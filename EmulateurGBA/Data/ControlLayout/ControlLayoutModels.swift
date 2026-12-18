@@ -6,6 +6,7 @@
 //
 
 import CoreGraphics
+import Foundation
 
 /// Identifies every movable element in the controls overlay.
 enum ControlElement: String, Codable, CaseIterable {
@@ -152,6 +153,22 @@ enum ControlElement: String, Codable, CaseIterable {
         }
     }
 
+    /// Whether the editor offers to turn this control a quarter (his ask,
+    /// 2026-12-10): the bars only, the controls longer than they are tall
+    /// (`ShoulderButton`: L and R, the second shoulders L2 / R2, ZL / ZR),
+    /// never a round face, the cross, a stick or a screen. Decided from the
+    /// VIEW the game draws for it on this console, so the N64's Z (`btnL2`)
+    /// and the Mega Drive's X and Z (`btnL` / `btnR`), round faces there, are
+    /// not. Asked only of the elements the console has.
+    func canTurn(on system: PresetSystem) -> Bool {
+        switch self {
+        case .btnL, .btnR: return system != .md
+        case .btnL2: return system != .n64
+        case .btnR2: return true
+        default: return false
+        }
+    }
+
     /// Human-readable name for display in the editor.
     var displayName: String {
         switch self {
@@ -171,7 +188,9 @@ enum ControlElement: String, Codable, CaseIterable {
         case .btnX: return "X"
         case .btnY: return "Y"
         case .btnMic: return "Mic"
-        case .btnClip: return "Clip"
+        // CLIP's seat, the fast-forward button since 1.3.6 (the element keeps
+        // its stored name so every saved preset still finds it).
+        case .btnClip: return NSLocalizedString("ff.button.a11y", comment: "")
         case .btnL2: return "L2"
         case .btnR2: return "R2"
         case .btnMode: return "Mode"
@@ -432,14 +451,51 @@ struct ButtonLayout: Codable, Equatable {
     /// Per-component alpha (0.1–1.0). nil = fall back to the preset's legacy
     /// global `opacity` (which used the historical ×2 effective-alpha mapping).
     var opacity: CGFloat?
+    /// The control's base size (before `scale`) at the reference device
+    /// scale: points divided by `EmulatorLayoutGeometry.deviceScale` of the
+    /// view, the unit the engine's own sizes are in, so it scales with the
+    /// window the way every built-in control does and never changes shape.
+    /// Written ONLY in an iPhone Duo screen's own layout (`DuoScreenLayouts`),
+    /// where the base is the size the Duo's page draws the control at, which
+    /// is not always the engine's (his notes widen L and R, grow the faces...),
+    /// and where a layout carried over from before 1.3.6 keeps each control's
+    /// exact drawn size. nil everywhere else, and then the engine's size
+    /// applies as it always did. Absent from the JSON when nil, so a layout
+    /// saved before it decodes and encodes unchanged.
+    var baseWidth: CGFloat?
+    var baseHeight: CGFloat?
+    /// The number of quarter turns the player gave a bar (L, R, the second
+    /// shoulders, ZL, ZR, the N64's Z...; `ControlElement.canTurn`), his ask of
+    /// 2026-12-10. A bar is the same shape turned half way round, so an odd
+    /// count swaps its width and height (the shape and the touch box together:
+    /// a lying bar stands, a standing one, the 3DS's on its side, lies) and an
+    /// even count brings it back. The label is
+    /// never turned: it reads the right way up whatever the bar does. nil (and
+    /// absent from the JSON) for every control never turned, so a layout saved
+    /// before it decodes and encodes unchanged.
+    var quarterTurns: Int?
 
     init(centerX: CGFloat, centerY: CGFloat, isHidden: Bool = false,
-         scale: CGFloat? = nil, opacity: CGFloat? = nil) {
+         scale: CGFloat? = nil, opacity: CGFloat? = nil,
+         baseWidth: CGFloat? = nil, baseHeight: CGFloat? = nil,
+         quarterTurns: Int? = nil) {
         self.centerX = centerX
         self.centerY = centerY
         self.isHidden = isHidden
         self.scale = scale
         self.opacity = opacity
+        self.baseWidth = baseWidth
+        self.baseHeight = baseHeight
+        self.quarterTurns = quarterTurns
+    }
+
+    /// Stood on end: an odd number of quarter turns.
+    var isTurned: Bool { (quarterTurns ?? 0) % 2 != 0 }
+
+    /// The stored base size in points at this device scale, nil when none.
+    func baseSize(deviceScale k: CGFloat) -> CGSize? {
+        guard let baseWidth, let baseHeight, baseWidth > 0, baseHeight > 0 else { return nil }
+        return CGSize(width: baseWidth * k, height: baseHeight * k)
     }
 }
 
@@ -495,6 +551,9 @@ struct OrientationLayout: Codable, Equatable {
     /// Screen positions keyed by ScreenComponent.rawValue (space == 2 only).
     var screens: [String: ScreenLayout]
 
+    /// Nothing stored: every component on the built-in default.
+    var isEmpty: Bool { buttons.isEmpty && screens.isEmpty }
+
     init(buttons: [String: ButtonLayout] = [:],
          screens: [String: ScreenLayout] = [:],
          space: Int = OrientationLayout.fullViewSpace) {
@@ -519,6 +578,71 @@ struct OrientationLayout: Codable, Equatable {
     }
 }
 
+/// The iPhone Duo's own layouts for ONE of its two screens, one per
+/// orientation (1.3.6, his decision of 2026-12-05).
+///
+/// The Duo's outer screen (466 x 678) is a phone and its inner screen (669 x
+/// 951) is laid out like an iPad, yet both are "upright" or "on its side". A
+/// layout stored once per orientation, placed on one of them, came back
+/// stretched onto the other when the phone opened or closed: controls over the
+/// picture, the DS and 3DS screens over each other (the 12-05 audit). So on the
+/// Duo each screen keeps its own layouts, and every other iPhone and iPad keeps
+/// using the layout's own `portrait` / `landscape`, untouched.
+///
+/// nil = this screen has no layout of its own in that orientation yet, and
+/// reads the shared one (`DuoScreenLayouts`).
+struct DuoLayoutPair: Codable, Equatable {
+    var portrait: OrientationLayout?
+    var landscape: OrientationLayout?
+
+    init(portrait: OrientationLayout? = nil, landscape: OrientationLayout? = nil) {
+        self.portrait = portrait
+        self.landscape = landscape
+    }
+
+    subscript(isLandscape: Bool) -> OrientationLayout? {
+        get { isLandscape ? landscape : portrait }
+        set { if isLandscape { landscape = newValue } else { portrait = newValue } }
+    }
+
+    var isPristine: Bool { (portrait?.isEmpty ?? true) && (landscape?.isEmpty ?? true) }
+}
+
+/// The iPhone Duo's own layouts, per screen, carried by a touch preset and by
+/// a controller layout alike. Empty on every other device, and on a Duo screen
+/// never edited.
+///
+/// A DUO SCREEN NEVER EDITED. A layout saved before 1.3.6 has only the shared
+/// pair. A Duo screen with no layout of its own in an orientation keeps reading
+/// the shared one there, so a player who built a layout on the Duo before this
+/// change finds it as they left it. The editor gives the screen its own copy
+/// the first time it opens there, and every edit on a Duo screen goes to that
+/// copy: the shared pair is never written from a Duo screen, so an edit on one
+/// Duo screen cannot move the other, nor the iPhone or iPad the same layout
+/// may come from.
+struct DuoScreenLayouts: Codable, Equatable {
+    var outer: DuoLayoutPair?
+    var inner: DuoLayoutPair?
+
+    init(outer: DuoLayoutPair? = nil, inner: DuoLayoutPair? = nil) {
+        self.outer = outer
+        self.inner = inner
+    }
+
+    /// This screen's own layout in this orientation, nil when it has none.
+    func layout(screen: DuoScreen, isLandscape: Bool) -> OrientationLayout? {
+        (screen == .outer ? outer : inner)?[isLandscape]
+    }
+
+    mutating func setLayout(_ layout: OrientationLayout, screen: DuoScreen, isLandscape: Bool) {
+        var pair = (screen == .outer ? outer : inner) ?? DuoLayoutPair()
+        pair[isLandscape] = layout
+        if screen == .outer { outer = pair } else { inner = pair }
+    }
+
+    var isPristine: Bool { (outer?.isPristine ?? true) && (inner?.isPristine ?? true) }
+}
+
 /// Which system a preset applies to (one system per preset).
 /// Screens + Menu layout used ONLY while a physical controller is connected.
 ///
@@ -538,20 +662,58 @@ struct OrientationLayout: Codable, Equatable {
 struct ControllerLayout: Codable, Equatable {
     var portrait: OrientationLayout
     var landscape: OrientationLayout
+    /// The iPhone Duo's own pair per screen (`DuoScreenLayouts`); empty
+    /// everywhere else.
+    var duo: DuoScreenLayouts
 
     init(portrait: OrientationLayout = OrientationLayout(),
-         landscape: OrientationLayout = OrientationLayout()) {
+         landscape: OrientationLayout = OrientationLayout(),
+         duo: DuoScreenLayouts = DuoScreenLayouts()) {
         self.portrait = portrait
         self.landscape = landscape
+        self.duo = duo
     }
 
-    /// True when the user has not moved anything yet, in either orientation.
+    private enum CodingKeys: String, CodingKey { case portrait, landscape, duo }
+
+    /// A layout saved before 1.3.6 has no `duo` key: it decodes with none,
+    /// instead of failing and silently dropping the player's layout.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        portrait = try c.decode(OrientationLayout.self, forKey: .portrait)
+        landscape = try c.decode(OrientationLayout.self, forKey: .landscape)
+        duo = try c.decodeIfPresent(DuoScreenLayouts.self, forKey: .duo) ?? DuoScreenLayouts()
+    }
+
+    /// `duo` is written only when a Duo screen has a layout of its own, so a
+    /// layout saved on any other device is stored exactly as before 1.3.6.
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(portrait, forKey: .portrait)
+        try c.encode(landscape, forKey: .landscape)
+        if duo != DuoScreenLayouts() { try c.encode(duo, forKey: .duo) }
+    }
+
+    /// True when the user has not moved anything yet, in either orientation,
+    /// on any screen.
     var isPristine: Bool {
         portrait.screens.isEmpty && portrait.buttons.isEmpty
             && landscape.screens.isEmpty && landscape.buttons.isEmpty
+            && duo.isPristine
     }
 
     func layout(isLandscape: Bool) -> OrientationLayout { isLandscape ? landscape : portrait }
+
+    /// The layout a Duo screen reads ON THE DUO'S CONTROLLER PAGE, or nil when
+    /// it reads the shared one as before 1.3.6. Same rule as
+    /// `ControlPreset.duoLayout`: its own, else empty when the shared one is
+    /// empty, else nil (the editor makes this screen's copy on opening there,
+    /// `PresetLayoutResolver.duoOwnControllerLayout`).
+    func duoLayout(isLandscape: Bool, screen: DuoScreen) -> OrientationLayout? {
+        if let own = duo.layout(screen: screen, isLandscape: isLandscape) { return own }
+        let shared = layout(isLandscape: isLandscape)
+        return shared.isEmpty ? OrientationLayout() : nil
+    }
 
     mutating func setLayout(_ layout: OrientationLayout, isLandscape: Bool) {
         if isLandscape { landscape = layout } else { portrait = layout }
@@ -727,13 +889,17 @@ struct ControlPreset: Identifiable, Codable {
     /// drives only the built-in default layout, while each preset carries its
     /// own choice (false = cross D-pad, true = joystick).
     var useJoystick: Bool
+    /// The iPhone Duo's own pair per screen (`DuoScreenLayouts`); empty
+    /// everywhere else.
+    var duo: DuoScreenLayouts
 
     init(id: UUID = UUID(), name: String, systems: SystemApplicability,
          portrait: OrientationLayout = OrientationLayout(),
          landscape: OrientationLayout = OrientationLayout(),
          opacity: CGFloat = 0.25,
          scale: CGFloat = 1.0,
-         useJoystick: Bool = false) {
+         useJoystick: Bool = false,
+         duo: DuoScreenLayouts = DuoScreenLayouts()) {
         self.id = id
         self.name = name
         self.systems = systems
@@ -742,10 +908,27 @@ struct ControlPreset: Identifiable, Codable {
         self.opacity = opacity
         self.scale = scale
         self.useJoystick = useJoystick
+        self.duo = duo
+    }
+
+    /// The layout a Duo screen reads ON THE DUO'S OWN PAGE, or nil when it
+    /// reads the shared one as before 1.3.6.
+    ///
+    /// Its own when it has one. Otherwise an empty layout when the shared one
+    /// is empty too (nothing of the player's to keep: every component on the
+    /// Duo page, which is what the game draws there with no layout at all).
+    /// nil only for a shared layout with something in it and no copy of this
+    /// screen's yet: `PresetLayoutResolver.resolve` then draws it exactly as it
+    /// always did, and the editor makes this screen's copy on opening there
+    /// (`PresetLayoutResolver.duoOwnLayout(convertingSharedOf:…)`).
+    func duoLayout(isLandscape: Bool, screen: DuoScreen) -> OrientationLayout? {
+        if let own = duo.layout(screen: screen, isLandscape: isLandscape) { return own }
+        let shared = isLandscape ? landscape : portrait
+        return shared.isEmpty ? OrientationLayout() : nil
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, systems, portrait, landscape, opacity, scale, useJoystick
+        case id, name, systems, portrait, landscape, opacity, scale, useJoystick, duo
     }
 
     /// Custom decode so presets saved before these fields existed still load
@@ -762,5 +945,21 @@ struct ControlPreset: Identifiable, Codable {
         opacity = try c.decodeIfPresent(CGFloat.self, forKey: .opacity) ?? 0.25
         scale = try c.decodeIfPresent(CGFloat.self, forKey: .scale) ?? 1.0
         useJoystick = try c.decodeIfPresent(Bool.self, forKey: .useJoystick) ?? false
+        duo = try c.decodeIfPresent(DuoScreenLayouts.self, forKey: .duo) ?? DuoScreenLayouts()
+    }
+
+    /// `duo` is written only when a Duo screen has a layout of its own, so a
+    /// preset saved on any other device is stored exactly as before 1.3.6.
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(name, forKey: .name)
+        try c.encode(systems, forKey: .systems)
+        try c.encode(portrait, forKey: .portrait)
+        try c.encode(landscape, forKey: .landscape)
+        try c.encode(opacity, forKey: .opacity)
+        try c.encode(scale, forKey: .scale)
+        try c.encode(useJoystick, forKey: .useJoystick)
+        if duo != DuoScreenLayouts() { try c.encode(duo, forKey: .duo) }
     }
 }

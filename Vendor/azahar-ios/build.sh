@@ -122,6 +122,16 @@
 #   0021  retro_run stops and tells the frontend (RETRO_ENVIRONMENT_SHUTDOWN)
 #         when the game has ended: a game that closed itself, or an in-game
 #         reboot that left the console off, looped for good under the lock
+#   0022  a personal Mii, "Player", in the console's Mii database (CFL_DB.dat)
+#         when it holds none: Super Mario Maker stopped at "No Mii was found"
+#   0023  a stand-in Home Menu for one jump when the console's own is not
+#         installed: the game is woken at once (Super Mario Maker's manual
+#         button left it waiting for the menu for good)
+#   0024  FastInterp decodes VMOV between two core and two single registers:
+#         the cp10 form ran as a VSTM/VLDM of dozens of registers at Rt2
+#         (Yo-kai Watch Sangokushi froze after its name entry)
+#   0025  FastInterp runs VFP short vectors (FPSCR.LEN): it ran one lane of
+#         n (Yo-kai Watch Sangokushi drew its 3D models nowhere)
 
 set -euo pipefail
 

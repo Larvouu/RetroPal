@@ -1,0 +1,199 @@
+A personal Mii for the games that need one
+
+Some games stop at start without the console owner's Mii: Super Mario Maker
+for Nintendo 3DS shows "No Mii was found. You can create a new Mii in Mii
+Maker." On a real 3DS Mii Maker writes the Mii database, CFL_DB.dat in the
+shared extdata 0xF000000B; the game reads its first entry through its own copy
+of the Mii library. Nothing wrote it here, and the only answer upstream gives
+is to copy the system files and Mii Maker from one's own console.
+
+PTM, which already prepares that extdata at start (gamecoin.dat), now also
+writes a database with one personal Mii, "Player", when the file is missing or
+holds no Mii at all: the empty database a game's Mii library writes when it
+finds none counts as missing, so a player who met the message before gets the
+Mii too. A database with any Mii in it is never touched.
+
+The file is the one the game's own library writes (3dbrew, "Mii": Mii
+Database), checked byte for byte against the empty CFL_DB.dat Super Mario Maker
+wrote under this core: "CFOG" and 100 entries, "CFHE" and 3000 empty nodes, a
+CRC-16 (XMODEM, big-endian) at 0xC81E, "CFRA" and its CRC at 0xE4BE, 0x4BD20
+bytes. The Mii is the standard one HLE GetMyMii and the HLE Mii selector already
+return, with its own name, no author name and the favourite bit the owner's Mii
+carries. Tools/3ds-bench: Super Mario Maker (Europe, Rev 2) went from the
+message to its first-start questions and into the course editor.
+
+--- a/src/core/hle/service/ptm/ptm.cpp
++++ b/src/core/hle/service/ptm/ptm.cpp
+@@ -2,6 +2,9 @@
+ // Licensed under GPLv2 or any later version
+ // Refer to the misc/licenses/gplv2.txt file included.
+ 
++#include <array>
++#include <cstring>
++#include <vector>
+ #include "common/archives.h"
+ #include "common/common_paths.h"
+ #include "common/file_util.h"
+@@ -255,6 +258,153 @@ static GameCoin ReadGameCoinData() {
+     return gamecoin_data;
+ }
+ 
++/// The console's Mii database, CFL_DB.dat in the same shared extdata. Mii Maker
++/// writes it on a real 3DS, and a game that needs the owner's Mii (Super Mario
++/// Maker: "No Mii was found") reads its first entry through its own copy of
++/// the Mii library. Nothing wrote it here: without Mii Maker's data every such
++/// game stopped at that message.
++///
++/// The layout is the one the game's own library writes when the file is
++/// missing (checked byte for byte against the file Super Mario Maker writes):
++/// "CFOG", 100 Mii entries from 0x8, "CFHE" and 3000 empty list nodes from
++/// 0x23F8, a CRC-16 (XMODEM, big-endian) of everything before it at 0xC81E,
++/// "CFRA" at 0xC820 with its own CRC at 0xE4BE, 0x4BD20 bytes in all
++/// (3dbrew, "Mii": Mii Database).
++namespace {
++constexpr std::size_t CflDbSize = 0x4BD20;
++constexpr std::size_t CflDbMiiOffset = 0x8;
++constexpr std::size_t CflDbMiiSize = 0x5C;
++constexpr std::size_t CflDbMiiCount = 100;
++constexpr std::size_t CflDbNodesOffset = 0x2400;
++constexpr std::size_t CflDbNodeCount = 3000;
++constexpr std::size_t CflDbNodeSize = 0xE;
++constexpr std::size_t CflDbCrcOffset = 0xC81E;
++constexpr std::size_t CflDbCfraOffset = 0xC820;
++constexpr std::size_t CflDbCfraCrcOffset = 0xE4BE;
++
++u16 CflCrc16(const u8* data, std::size_t size) {
++    u16 crc = 0;
++    for (std::size_t i = 0; i < size; ++i) {
++        crc ^= static_cast<u16>(data[i]) << 8;
++        for (int bit = 0; bit < 8; ++bit) {
++            crc = (crc & 0x8000) ? static_cast<u16>((crc << 1) ^ 0x1021) : static_cast<u16>(crc << 1);
++        }
++    }
++    return crc;
++}
++
++void PutBigEndian16(std::vector<u8>& data, std::size_t offset, u16 value) {
++    data[offset] = static_cast<u8>(value >> 8);
++    data[offset + 1] = static_cast<u8>(value & 0xFF);
++}
++
++/// One personal Mii, "Player": the standard Mii's face (the one HLE GetMyMii
++/// and the HLE Mii selector already hand out), its own name, no author name,
++/// and the favourite bit the owner's Mii always carries (3dbrew, "Mii":
++/// Personal Mii).
++std::array<u8, CflDbMiiSize> PersonalMii() {
++    std::array<u8, CflDbMiiSize> mii{
++        0x03, 0x00, 0x00, 0x30,                         // version, options, position, 3DS
++        0xD2, 0x85, 0xB6, 0xB3, 0x00, 0xC8, 0x85, 0x0A, // system ID (the standard Mii's)
++        0x9E, 0xE6, 0xB2, 0x80,                         // Mii ID: not special, created 2025
++        0x00, 0x00, 0x00, 0x00, 0x00, 0x00,             // creator's MAC
++        0x00, 0x00,                                     // padding
++        0xE6, 0x00,                                     // details: favourite
++    };
++    const char16_t name[] = u"Player";
++    for (std::size_t i = 0; name[i] != 0; ++i) {
++        mii[0x1A + i * 2] = static_cast<u8>(name[i] & 0xFF);
++        mii[0x1A + i * 2 + 1] = static_cast<u8>(name[i] >> 8);
++    }
++    const std::array<u8, 0x1A> face{
++        0x40, 0x40, 0x00, 0x00, 0x21, 0x01,             // height, width, face, hair
++        0x02, 0x68, 0x44, 0x18, 0x26, 0x34, 0x46, 0x14, // eyes, eyebrows
++        0x81, 0x12, 0x17, 0x68, 0x0D, 0x00, 0x00, 0x29, // nose, mouth, mustache, beard
++        0x00, 0x52, 0x48, 0x50,                         // glasses, mole
++    };
++    std::memcpy(mii.data() + 0x2E, face.data(), face.size()); // through the mole, before the author
++    return mii;
++}
++
++std::vector<u8> CflDbWithPersonalMii() {
++    std::vector<u8> db(CflDbSize, 0);
++    std::memcpy(db.data(), "CFOG", 4);
++    db[0x5] = 0x01; // version 0x100, little-endian
++    const auto mii = PersonalMii();
++    std::memcpy(db.data() + CflDbMiiOffset, mii.data(), mii.size());
++    std::memcpy(db.data() + 0x23F8, "CFHE\xFF\xFF\xFF\xFF", 8);
++    for (std::size_t i = 0; i < CflDbNodeCount; ++i) {
++        const std::size_t node = CflDbNodesOffset + i * CflDbNodeSize;
++        db[node + 10] = 0xFF;
++        db[node + 11] = 0x7F;
++        db[node + 12] = 0xFF;
++        db[node + 13] = 0x7F;
++    }
++    PutBigEndian16(db, CflDbCrcOffset, CflCrc16(db.data(), CflDbCrcOffset));
++    std::memcpy(db.data() + CflDbCfraOffset, "CFRA", 4);
++    PutBigEndian16(db, CflDbCfraCrcOffset,
++                   CflCrc16(db.data() + CflDbCfraOffset, CflDbCfraCrcOffset - CflDbCfraOffset));
++    return db;
++}
++
++/// Whether the database holds no Mii: missing, unreadable, or the empty one a
++/// game's Mii library writes when it finds none (so a player who met the
++/// message before this change gets the Mii too). A database with any Mii in it,
++/// a player's own from Mii Maker included, is never touched.
++bool CflDbHasNoMii(FileSys::ArchiveBackend& archive, const FileSys::Path& path) {
++    FileSys::Mode read_mode{};
++    read_mode.read_flag.Assign(1);
++    auto file_result = archive.OpenFile(path, read_mode);
++    if (!file_result.Succeeded()) {
++        return true;
++    }
++    auto file = std::move(file_result).Unwrap();
++    std::vector<u8> entries(CflDbMiiCount * CflDbMiiSize);
++    const auto read = file->Read(CflDbMiiOffset, entries.size(), entries.data());
++    file->Close();
++    if (!read.Succeeded() || *read != entries.size()) {
++        return false; // a short or odd file: someone else's, leave it alone
++    }
++    for (std::size_t i = 0; i < CflDbMiiCount; ++i) {
++        const u8* id = entries.data() + i * CflDbMiiSize + 0xC; // Mii ID
++        if (id[0] | id[1] | id[2] | id[3]) {
++            return false;
++        }
++    }
++    return true;
++}
++
++void EnsurePersonalMii(FileSys::ArchiveFactory_ExtSaveData& factory, const FileSys::Path& archive_path) {
++    auto archive_result = factory.Open(archive_path, 0);
++    if (!archive_result.Succeeded()) {
++        LOG_ERROR(Service_PTM, "Could not open the shared extdata for the Mii database");
++        return;
++    }
++    auto archive = std::move(archive_result).Unwrap();
++    const FileSys::Path db_path("/CFL_DB.dat");
++    if (!CflDbHasNoMii(*archive, db_path)) {
++        return;
++    }
++    const auto db = CflDbWithPersonalMii();
++    archive->DeleteFile(db_path);
++    if (archive->CreateFile(db_path, db.size()).IsError()) {
++        LOG_ERROR(Service_PTM, "Could not create the Mii database");
++        return;
++    }
++    FileSys::Mode write_mode{};
++    write_mode.write_flag.Assign(1);
++    auto file_result = archive->OpenFile(db_path, write_mode);
++    if (!file_result.Succeeded()) {
++        LOG_ERROR(Service_PTM, "Could not open the Mii database to write it");
++        return;
++    }
++    auto file = std::move(file_result).Unwrap();
++    file->Write(0, db.size(), true, false, db.data());
++    file->Close();
++    LOG_INFO(Service_PTM, "Wrote a Mii database with one personal Mii");
++}
++} // namespace
++
+ Module::Module(Core::System& system_) : system(system_) {
+     // Open the SharedExtSaveData archive 0xF000000B and create the gamecoin.dat file if it doesn't
+     // exist
+@@ -267,6 +417,8 @@ Module::Module(Core::System& system_) : system(system_) {
+     if (archive_result.Code() == FileSys::ResultNotFormatted) {
+         WriteGameCoinData(default_game_coin);
+     }
++    // The owner's Mii, for the games that stop without one.
++    EnsurePersonalMii(extdata_archive_factory, archive_path);
+ }
+ 
+ template <class Archive>

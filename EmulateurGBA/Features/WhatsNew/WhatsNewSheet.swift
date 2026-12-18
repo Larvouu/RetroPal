@@ -26,11 +26,35 @@ struct WhatsNewContent {
         /// console in the notes, the console in the picker and the console you
         /// hold are all the same machine.
         let artNames: [String]
+        /// The drawings drift slowly, as the consoles float around the
+        /// website's hero (1.3.6's iPhone Duo, his ask of 2026-12-09), at
+        /// their own widths; held still under Reduce Motion.
+        let artFloats: Bool
+        /// The art is the app's icon: drawn with the home screen's rounded
+        /// corners (1.3.6's new logo, his ask of 2026-12-09).
+        let artIsAppIcon: Bool
+        /// The new control itself, drawn at the top of its section so the
+        /// reader sees what to look for (his ask of 2026-12-09).
+        let preview: Preview?
 
-        init(titleKey: String, bulletKeys: [String], artNames: [String] = []) {
+        /// A control the section introduces, drawn as the app draws it.
+        enum Preview {
+            /// The fast-forward disc on the console, at rest and lit.
+            case fastForwardButton
+            /// The pause menu's « Screen and controls » button.
+            case screenControlsButton
+            /// The thirteen console drawings, on two rows.
+            case consoleDrawings
+        }
+
+        init(titleKey: String, bulletKeys: [String], artNames: [String] = [],
+             artFloats: Bool = false, artIsAppIcon: Bool = false, preview: Preview? = nil) {
             self.titleKey = titleKey
             self.bulletKeys = bulletKeys
             self.artNames = artNames
+            self.artFloats = artFloats
+            self.artIsAppIcon = artIsAppIcon
+            self.preview = preview
         }
     }
 
@@ -57,43 +81,54 @@ struct WhatsNewContent {
     /// here without touching the sheet.
     var wearsTheNewLook: Bool = false
 
-    /// The CURRENT release's notes, written 2026-10-29 for 1.3.5. Every bullet
+    /// The CURRENT release's notes, written 2026-12-09 for 1.3.6. Every bullet
     /// describes something in the tree; nothing here is planned. **This release
     /// must not submit while these notes describe less than it ships** (the
     /// once-per-update gate compares against `version`, so stale notes fail
-    /// silent rather than loudly). Each `{PRO}` names what it gates: the 3DS's
-    /// cheat codes and custom skins, as on every console. The Retro story,
-    /// its badges and its year in review are free; Pro only adds the crown
-    /// line on their shared images, which is not worth a bullet.
+    /// silent rather than loudly). Each `{PRO}` names what it gates: a layout
+    /// per iPhone Duo screen, any two fast-forward speeds, and the layouts
+    /// chosen in game (Customize controls, as before). The Pro card a new
+    /// player sees after a first real session is NOT a bullet (his rule,
+    /// 12-09: no note about how Pro is shown).
     ///
-    /// The 1.3.4 sections were removed rather than left in place: a leftover
-    /// section is copy about a release the player already has.
+    /// The 1.3.5 sections were removed rather than left in place, and its
+    /// false 3DS microphone line with them (the app has no microphone
+    /// permission: MIC plays a recorded blow).
     ///
-    /// Ordered by what a player gains: the 3DS first because it IS the
-    /// release, then the Retro story, the second thing a player will notice,
-    /// then the look and the controls, then the rest.
+    /// Ordered by what a player gains: the iPhone Duo first, presented like a
+    /// new console (the two Duos drifting, his ask), then the new logo (his
+    /// ask of 12-09, which keeps the icon trial), then the button on the
+    /// console, then Screen and controls, then the rest.
     ///
     /// ⚠ THE PRO NOTICE IS GONE, and its absence is a decision (decided on device,
     /// 2026-08-27). Do not reinstate it, and do not replace it with a "prices
     /// have changed" line.
     static let current = WhatsNewContent(
-        version: "1.3.5",
+        version: "1.3.6",
         noticeKey: nil,
         sections: [
-            // The new console, with its drawing, as the four of 1.3.4 had theirs.
+            // The iPhone Duo, closed three-quarter on the left and open on the
+            // right, with dark screens, floating like the website's consoles.
             ContentSection(titleKey: "whatsnew.s1.title",
-                           bulletKeys: ["whatsnew.s1.b1", "whatsnew.s1.b2", "whatsnew.s1.b3",
-                                        "whatsnew.s1.b4"],
-                           artNames: ["console-n3ds"]),
+                           bulletKeys: ["whatsnew.s1.b1", "whatsnew.s1.b2", "whatsnew.s1.b3"],
+                           artNames: ["whatsnew-duo-closed", "whatsnew-duo-open"],
+                           artFloats: true),
+            // The new logo, shown as the icon it is (SharingIcon, the same
+            // picture as AppIcon since the 12-06 trial, his ask of 12-09).
             ContentSection(titleKey: "whatsnew.s2.title",
-                           bulletKeys: ["whatsnew.s2.b1", "whatsnew.s2.b2", "whatsnew.s2.b3"]),
+                           bulletKeys: ["whatsnew.s2.b1"],
+                           artNames: ["SharingIcon"],
+                           artIsAppIcon: true),
             ContentSection(titleKey: "whatsnew.s3.title",
-                           bulletKeys: ["whatsnew.s3.b1", "whatsnew.s3.b2", "whatsnew.s3.b3",
-                                        "whatsnew.s3.b4"]),
+                           bulletKeys: ["whatsnew.s3.b1", "whatsnew.s3.b2", "whatsnew.s3.b3"],
+                           preview: .fastForwardButton),
             ContentSection(titleKey: "whatsnew.s4.title",
-                           bulletKeys: ["whatsnew.s4.b1", "whatsnew.s4.b2", "whatsnew.s4.b3",
-                                        "whatsnew.s4.b4", "whatsnew.s4.b5", "whatsnew.s4.b6",
-                                        "whatsnew.s4.b7"]),
+                           bulletKeys: ["whatsnew.s4.b1", "whatsnew.s4.b2", "whatsnew.s4.b3"],
+                           preview: .screenControlsButton),
+            ContentSection(titleKey: "whatsnew.s5.title",
+                           bulletKeys: ["whatsnew.s5.b1", "whatsnew.s5.b2", "whatsnew.s5.b3",
+                                        "whatsnew.s5.b4", "whatsnew.s5.b5"],
+                           preview: .consoleDrawings),
         ],
         // The app wears the look everywhere since 1.3.1; its notes keep it.
         wearsTheNewLook: true
@@ -276,7 +311,14 @@ struct WhatsNewSheet: View {
             // A new console's drawing opens its section, above the title
             // (asked 2026-09-27): it names the section before the words do.
             if !section.artNames.isEmpty {
-                artRow(section.artNames)
+                if section.artIsAppIcon, let name = section.artNames.first {
+                    appIconArt(name)
+                } else {
+                    artRow(section.artNames, floats: section.artFloats, still: reduceMotion)
+                }
+            }
+            if let preview = section.preview {
+                previewView(preview)
             }
             Text(NSLocalizedString(section.titleKey, comment: ""))
                 .font(.headline)
@@ -381,18 +423,178 @@ struct WhatsNewSheet: View {
     ///
     /// Hidden from VoiceOver on purpose: the bullet above already names both
     /// consoles, so announcing them again is repetition, not information.
-    private func artRow(_ names: [String]) -> some View {
-        HStack(alignment: .bottom, spacing: 16) {
-            ForEach(names, id: \.self) { name in
-                Image(name)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 92)
+    /// The app's icon as the home screen draws it: the continuous corner of
+    /// an iOS icon (22.37 % of the side), a hairline edge so its dark sky
+    /// holds its shape on the dark sheet, and a soft shadow. Hidden from
+    /// VoiceOver like the consoles: the title names it.
+    private func appIconArt(_ name: String) -> some View {
+        let side: CGFloat = 96
+        let shape = RoundedRectangle(cornerRadius: side * 0.2237, style: .continuous)
+        return Image(name)
+            .resizable()
+            .interpolation(.high)
+            .scaledToFill()
+            .frame(width: side, height: side)
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
+            .shadow(color: Color(red: 0.02, green: 0.01, blue: 0.06).opacity(0.55), radius: 8, y: 6)
+            .frame(maxWidth: .infinity)
+            .padding(.top, 8)
+            .padding(.bottom, 4)
+            .accessibilityHidden(true)
+    }
+
+    /// A section's new control, drawn as the app draws it. Hidden from
+    /// VoiceOver like the art: the bullets name each one.
+    @ViewBuilder
+    private func previewView(_ preview: WhatsNewContent.ContentSection.Preview) -> some View {
+        Group {
+            switch preview {
+            case .fastForwardButton: fastForwardPreview
+            case .screenControlsButton: screenControlsPreview
+            case .consoleDrawings: consoleDrawingsPreview
             }
         }
+        .frame(maxWidth: .infinity)
         .padding(.top, 6)
+        .padding(.bottom, 4)
         .accessibilityHidden(true)
+    }
+
+    /// The fast-forward disc on a Game Boy Advance in the Nostalgia dress
+    /// (the default look), at rest then lit, the colours the console draws
+    /// (`TouchControlsView`: the disc is the dress's menu-button colour, the
+    /// glyph at rest its surround ink, the lit glyph the shell colour, which
+    /// reads on that disc as is). Literal colours: the dress's own values.
+    private var fastForwardPreview: some View {
+        let shell = Color(red: 0x75 / 255, green: 0x58 / 255, blue: 0xEB / 255)
+        let disc = Color(red: 0xC4 / 255, green: 0xBF / 255, blue: 0xCF / 255)
+        let resting = Color(red: 0x0E / 255, green: 0x0E / 255, blue: 0x10 / 255)
+        func button(_ glyph: Color) -> some View {
+            Circle()
+                .fill(disc)
+                .overlay(Circle().strokeBorder(Color.black.opacity(0.18), lineWidth: 1))
+                .frame(width: 40, height: 40)
+                .overlay(Image(systemName: "forward.fill")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(glyph))
+                .shadow(color: .black.opacity(0.25), radius: 2, y: 1.5)
+        }
+        return HStack(spacing: 14) {
+            button(resting)
+            Image(systemName: "arrow.right")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(.white.opacity(0.75))
+            button(shell)
+        }
+        .padding(.horizontal, 22)
+        .padding(.vertical, 14)
+        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(shell))
+    }
+
+    /// The pause menu's button, the same recipe as `OverlayMenuView.makeButton`
+    /// (white 15 % fill, medium corners, white title and symbol), on the
+    /// menu's dark ground. The title wraps rather than shrinks (clarity
+    /// over brevity: some languages are long).
+    private var screenControlsPreview: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "rectangle.3.group")
+            Text(NSLocalizedString("overlay.screenControls", comment: ""))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .font(.system(size: 15, weight: .semibold))
+        .foregroundStyle(.white)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 11)
+        .frame(maxWidth: 280)
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(Color.white.opacity(0.15)))
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(Color.black.opacity(0.55)))
+    }
+
+    /// The thirteen drawings, in the library's console order, seven over six.
+    /// Flexible columns, so they shrink with the card: the narrowest card
+    /// (iPhone SE, about 244 points inside) still holds seven a row.
+    private static let drawingOrder = ["gba", "gb", "gbc", "nds", "snes", "nes", "ps1",
+                                       "n64", "md", "sms", "gg", "psp", "n3ds"]
+
+    private var consoleDrawingsPreview: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 7),
+                  spacing: 10) {
+            ForEach(Self.drawingOrder, id: \.self) { system in
+                Image("console-\(system)")
+                    .resizable()
+                    .interpolation(.high)
+                    .scaledToFit()
+                    .frame(height: 28)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func artRow(_ names: [String], floats: Bool, still: Bool) -> some View {
+        if floats {
+            // The iPhone Duo pair: each at the same height and its own width,
+            // centred together (equal halves left the closed one far from the
+            // open one), each drifting on its own cycle.
+            HStack(alignment: .bottom, spacing: 28) {
+                ForEach(Array(names.enumerated()), id: \.element) { index, name in
+                    FloatingArt(phase: index, still: still) {
+                        Image(name).resizable().scaledToFit().frame(height: 120)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, 14)
+            .padding(.bottom, 10)
+            .accessibilityHidden(true)
+        } else {
+            HStack(alignment: .bottom, spacing: 16) {
+                ForEach(names, id: \.self) { name in
+                    Image(name)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 92)
+                }
+            }
+            .padding(.top, 6)
+            .accessibilityHidden(true)
+        }
+    }
+}
+
+/// A drawing that drifts on its own slow cycle, the website hero's floating
+/// consoles (`retropal-website`, HomePage.astro, `float-a` / `float-b`): a few
+/// points up and sideways with a slight tilt, eased there and back, each
+/// drawing on its own period so the two never move together, and a soft
+/// shadow under it. Driven by the clock (TimelineView), so it needs no state
+/// and stops with the view.
+private struct FloatingArt<Content: View>: View {
+    /// 0 = the site's `float-a` (8.5 s), 1 = `float-b` (10.5 s, starts high).
+    let phase: Int
+    /// Reduce Motion: held at the start of its cycle, the same tilt and shadow.
+    var still: Bool = false
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        TimelineView(.animation(paused: still)) { context in
+            let t = still ? 0 : context.date.timeIntervalSinceReferenceDate
+            let a = phase % 2 == 0
+            let period = a ? 8.5 : 10.5
+            // ease-in-out there and back (CSS `alternate`): 0 → 1 → 0.
+            let u = (1 - cos(t / period * .pi)) / 2
+            let x = a ? 4 * u : -5 * u
+            let y = a ? -14 * u : -10 + 16 * u
+            let angle = a ? -6 + 4 * u : 5 + 4 * u
+            content()
+                .shadow(color: Color(red: 0.02, green: 0.01, blue: 0.06).opacity(0.55), radius: 7, y: 7)
+                .rotationEffect(.degrees(angle))
+                .offset(x: x, y: y)
+        }
     }
 }
 

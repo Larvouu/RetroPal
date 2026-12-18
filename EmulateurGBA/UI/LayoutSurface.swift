@@ -70,14 +70,33 @@ extension EnvironmentValues {
 /// True on an iPad window wide enough to be one. The tablet-only sizes in
 /// the landscape kit (wider columns, larger covers, a capped list) key on
 /// this; a phone never reads true.
+///
+/// THE IPHONE DUO (1.3.6). Its inner screen reports the PHONE idiom with a
+/// window regular in BOTH size classes, the only iPhone window that is: so
+/// "regular in both" also counts (`isWideRegularWindow`). The rule is a strict
+/// superset of the one before it. On an iPad the new clause implies the old
+/// one (an iPad window's height is always regular), so every iPad answers as
+/// it did; on every other iPhone it is never true (a Plus or Pro Max on its
+/// side is regular by compact), so every iPhone answers as it did. Only the
+/// Duo's open inner screen changes, to the iPad's surface. The device's NAME
+/// in a sentence stays the idiom's (`DeviceWording`): the Duo says iPhone.
 @propertyWrapper
 struct TabletSurface: DynamicProperty {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.surfaceIdiom) private var idiom
 
     var wrappedValue: Bool {
-        idiom == .pad && horizontalSizeClass == .regular
+        (idiom == .pad && horizontalSizeClass == .regular)
+            || isWideRegularWindow(horizontalSizeClass, verticalSizeClass)
     }
+}
+
+/// A window regular in both size classes: every full iPad window, and of all
+/// iPhones only the iPhone Duo's open inner screen (see `TabletSurface`).
+func isWideRegularWindow(_ horizontal: UserInterfaceSizeClass?,
+                         _ vertical: UserInterfaceSizeClass?) -> Bool {
+    horizontal == .regular && vertical == .regular
 }
 
 /// True when a page shows the surface built for a phone on its side: a
@@ -92,6 +111,7 @@ struct LandscapeSurface: DynamicProperty {
 
     var wrappedValue: Bool {
         verticalSizeClass == .compact || (idiom == .pad && horizontalSizeClass == .regular)
+            || isWideRegularWindow(horizontalSizeClass, verticalSizeClass)
     }
 }
 
@@ -103,12 +123,15 @@ struct LandscapeSurface: DynamicProperty {
 /// full-screen cover instead. The page itself draws its own way back.
 private struct PagePresentation<Page: View>: ViewModifier {
     @Environment(\.surfaceIdiom) private var idiom
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     let isPresented: Binding<Bool>
     let page: () -> Page
 
     func body(content: Content) -> some View {
         Group {
-            if idiom == .pad {
+            // The iPad, and the iPhone Duo's open inner screen (see `TabletSurface`).
+            if idiom == .pad || isWideRegularWindow(horizontalSizeClass, verticalSizeClass) {
                 content.fullScreenCover(isPresented: isPresented, content: page)
             } else {
                 content.sheet(isPresented: isPresented, content: page)
@@ -119,12 +142,15 @@ private struct PagePresentation<Page: View>: ViewModifier {
 
 private struct ItemPagePresentation<Item: Identifiable, Page: View>: ViewModifier {
     @Environment(\.surfaceIdiom) private var idiom
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     let item: Binding<Item?>
     let page: (Item) -> Page
 
     func body(content: Content) -> some View {
         Group {
-            if idiom == .pad {
+            // The iPad, and the iPhone Duo's open inner screen (see `TabletSurface`).
+            if idiom == .pad || isWideRegularWindow(horizontalSizeClass, verticalSizeClass) {
                 content.fullScreenCover(item: item, content: page)
             } else {
                 content.sheet(item: item, content: page)

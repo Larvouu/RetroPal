@@ -71,10 +71,14 @@ struct EmulationEnginesView: View {
         // like the Nintendo 64's.
         Engine(name: "PPSSPP", licence: "GPL-2.0 or later",
                consoles: [.psp], patches: 2),
-        // Azahar, the 3DS (1.3.5), its patches in `Vendor/azahar-ios/patches`.
+        // Azahar, the 3DS (1.3.5), its patches in `Vendor/azahar-ios/patches`
+        // (in 1.3.6, 0022: a personal Mii for the games that need one; 0023:
+        // a jump to the missing Home Menu, a game's manual, wakes the game;
+        // 0024 and 0025: two CPU instructions FastInterp ran wrong, a VMOV
+        // form and VFP short vectors).
         // Its picture is drawn through MoltenVK like the PSP's.
         Engine(name: "Azahar", licence: "GPL-3.0 or later",
-               consoles: [.n3ds], patches: 21),
+               consoles: [.n3ds], patches: 25),
     ]
 
     var body: some View {

@@ -147,10 +147,16 @@ struct ConsoleTagBadge: View {
 
     var body: some View {
         if SystemColor.hasDrawing(systemType) {
+            // A box, not a height (2026-11-06, the voxel drawings): 12 points
+            // tall suited the flat art, but a shaded machine needs about 18
+            // to read, and at one height the upright Game Boy is a sliver
+            // while the PSP is twice as wide as tall. Held in 28 x 18, every
+            // machine reads and none takes the title's room.
             Image(SystemColor.drawingAsset(systemType))
                 .resizable()
+                .interpolation(.high)
                 .scaledToFit()
-                .frame(height: 12)
+                .frame(maxWidth: 28, maxHeight: 18)
                 .accessibilityLabel(SystemColor.name(systemType))
         } else {
             ConsolePill(systemType: systemType)
@@ -188,6 +194,7 @@ struct ConsoleMark: View {
         if SystemColor.hasDrawing(systemType) {
             Image(SystemColor.drawingAsset(systemType))
                 .resizable()
+                .interpolation(.high)
                 .scaledToFit()
                 .frame(width: width, height: height)
         } else {

@@ -10,9 +10,12 @@ import SwiftUI
 final class ProUpgradeHostingController: UIHostingController<ProUpgradeView> {
     private var onDismissAction: (() -> Void)?
 
-    init(context: ProPromptContext = .tappedLockedFeature, onDismiss: (() -> Void)? = nil) {
+    init(context: ProPromptContext = .tappedLockedFeature,
+         showcase: ControlsShowcase.Content? = nil, showcaseFromLibrary: Bool = true,
+         onDismiss: (() -> Void)? = nil) {
         self.onDismissAction = onDismiss
-        super.init(rootView: ProUpgradeView(context: context))
+        super.init(rootView: ProUpgradeView(context: context, showcase: showcase,
+                                            showcaseFromLibrary: showcaseFromLibrary))
         modalPresentationStyle = .pageSheet
         if let sheet = sheetPresentationController {
             sheet.detents = [.large()]

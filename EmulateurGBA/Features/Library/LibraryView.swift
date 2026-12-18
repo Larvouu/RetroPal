@@ -90,6 +90,9 @@ struct LibraryView: View {
     /// keeps the single-column List. An iPad window takes the line in both
     /// orientations (see `LandscapeSurface`).
     @LandscapeSurface private var isLandscape
+    /// The iPhone Duo window, nil on every other device: the Duo hides the
+    /// system tab bar and its pages draw their own (review 2026-11-27).
+    @Environment(\.duoWindow) private var duoWindow
     /// An upright PHONE takes the same surface, the hero and the List on
     /// glass, in every look (2026-09-07), Classic included since 2026-10-28:
     /// Classic is the same surface on a plain black ground, where it used to
@@ -194,6 +197,9 @@ struct LibraryView: View {
     /// Widget launch held while a game is still running; fired from
     /// coverDidDismiss, exactly like `queuedURL`.
     @State private var queuedPlayRequest: WidgetSharing.PlayRequest?
+    /// The first-session Pro card (1.3.6), up over the library after the Quit
+    /// that decided it (`presentFirstSessionCardIfDue`).
+    @State private var firstSessionCard: FirstSessionCardItem?
     // Session is created per launch with the appropriate bridge for the system type
 
     #if DEBUG
@@ -473,6 +479,7 @@ struct LibraryView: View {
                     .toolbar(.hidden, for: .navigationBar)
                     .toolbarBackground(.visible, for: .tabBar)
                     .toolbarColorScheme(.dark, for: .tabBar)
+                    .duoHidesSystemTabBar(duoWindow)
             } else if isLandscape {
                 // No title, no system search bar and no navigation bar at
                 // all: the landscape surface draws its own top bar (sort,
@@ -495,6 +502,7 @@ struct LibraryView: View {
                     .toolbar(.hidden, for: .navigationBar)
                     .toolbarBackground(.visible, for: .tabBar)
                     .toolbarColorScheme(.dark, for: .tabBar)
+                    .duoHidesSystemTabBar(duoWindow)
             }
         }
         .sheet(isPresented: $showFilePicker) {
@@ -525,6 +533,10 @@ struct LibraryView: View {
         }
         .fullScreenCover(item: $launchRequest, onDismiss: coverDidDismiss) { request in
             emulatorScreen(for: request)
+        }
+        .sheet(item: $firstSessionCard) { item in
+            ProUpgradeView(context: .firstSessionCard(item.usage))
+                .presentationDetents([.large])
         }
         .sheet(item: $saveTargetRequest, onDismiss: saveTargetSheetDidDismiss) { request in
             SaveTargetPickerSheet(save: request.save, candidates: request.candidates) { game in
@@ -1248,10 +1260,43 @@ struct LibraryView: View {
         // the auto-save, the screenshot used as cover).
         WidgetSnapshotWriter.isGameLoaded = false
         WidgetSnapshotWriter.refresh()
+        // What the App Store asked to show during the game (a win-back offer,
+        // a billing problem), now that the game is gone (`StoreMessages`).
+        StoreMessages.shared.showHeld()
         if let url = queuedURL {
             queuedURL = nil
             processOpenedURL(url)
         }
+        presentFirstSessionCardIfDue()
+    }
+
+    /// Shows the first-session Pro card the game's Quit decided
+    /// (`PromptTracker.pendingFirstSessionCard`), once the library is back.
+    /// The short wait lets the library settle and, on that exit, never meets
+    /// the rating request (the Quit decides the card only when it does not ask
+    /// for one). Anything else up on screen by then (an import, a game, a
+    /// sheet) keeps it waiting for the next return to the library, in memory.
+    private func presentFirstSessionCardIfDue() {
+        guard let usage = PromptTracker.shared.pendingFirstSessionCard else { return }
+        PromptTracker.shared.pendingFirstSessionCard = nil
+        // Bought Pro since (a sheet in the game, another device): no card.
+        guard !UserDefaults.standard.bool(forKey: "isPro") else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            guard isActiveTab, launchRequest == nil, !isImporting, activeZipSelection == nil,
+                  saveTargetRequest == nil, !showImportError, !showWhatsNew,
+                  !showFilePicker, firstSessionCard == nil else {
+                PromptTracker.shared.pendingFirstSessionCard = usage
+                return
+            }
+            // One of the Pro sheets' three in a lifetime, and their 7-day gap.
+            PromptTracker.shared.recordPromptShown()
+            firstSessionCard = FirstSessionCardItem(usage: usage)
+        }
+    }
+
+    struct FirstSessionCardItem: Identifiable {
+        let id = UUID()
+        let usage: FirstSessionProCard.Usage
     }
 
     /// Runs the hash-first import via ROMImporter.findOrImport. A duplicate
